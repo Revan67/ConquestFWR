@@ -1,0 +1,15 @@
+{
+  "schema": "cfw.subsystem-audit-profiles.v1",
+  "profiles": [
+    {"id":"01_archetype_data","title":"Raw archetype and database loading","terms":["archetype","objectlist","gametypes","gendata","factory","descriptor","createinstance","getarchetypedata","loadtypesdata"],"paths":["ObjList","GenData","Archetype","DBaseData"],"modules":["analysis-input.exe","Mission.dll"]},
+    {"id":"02_flagship_abilities","title":"Flagship and SpecialAbilities","terms":["flagship","admiral","bonus","specialability","specialabilities","dock","commandkit","formation","toolbar"],"paths":["FlagShip","Admiral","SpecialAbility","Menu_Fleet"],"modules":["analysis-input.exe","Mission.dll","Trim.dll"]},
+    {"id":"03_mission_save_abi","title":"Mission/save ABI and DocuView","terms":["mission","save","load","docuview","correlate","script","campaign","caps","serialize"],"paths":["Mission","Save","DocuView","DataView","TObjMission"],"modules":["analysis-input.exe","Mission.dll","Trim.dll"]},
+    {"id":"04_construction","title":"Construction and object creation","terms":["objectbuild","buildplatform","shipyard","fabricator","construction","queue","unborn","preview","createplatform"],"paths":["ObjBuild","Unborn","Platform","Shipyard","Fabricator"],"modules":["analysis-input.exe","Mission.dll"]},
+    {"id":"05_transforms","title":"Movement and ship transforms","terms":["transform","matrix","orientation","warp","hardpoint","joint","rotation","position","heading","arrival"],"paths":["SpaceShip","HardPoint","TObjMove","Matrix","Warp"],"modules":["analysis-input.exe","Mission.dll"]},
+    {"id":"06_harvesting","title":"Harvesting and refinery state flow","terms":["harvest","refinery","refine","mining","resource","dock","antimatter","metal","gas"],"paths":["HarvestShip","RefinePlat","Resource","Antimatter"],"modules":["analysis-input.exe","Mission.dll"]},
+    {"id":"07_rendering","title":"Rendering and material state","terms":["render","zbatch","polymesh","pipeline","material","texture","depth","d3d","mesh","cqrender"],"paths":["Render","PolyMesh","ZBatcher","Material","Texture","Mesh"],"modules":["analysis-input.exe","ZBatcher.dll","Globals.dll"]},
+    {"id":"08_trim_ui","title":"Trim and UI behavior","terms":["menu","toolbar","trim","button","mouse","hotkey","resource","interface","objective","option","control"],"paths":["Menu_","Toolbar","Trim","Hotkey","Interface"],"modules":["analysis-input.exe","Trim.dll","Mission.dll"]},
+    {"id":"09_combat","title":"Combat and weapons","terms":["weapon","projectile","damage","target","bolt","cannon","missile","shield","armor","attack"],"paths":["Projectile","Bolt","Cannon","Weapon","Damage","Target"],"modules":["analysis-input.exe","Mission.dll"]},
+    {"id":"10_network","title":"Network and multiplayer serialization","terms":["network","packet","multiplayer","dplay","operation","serialize","lobby","command","savegame","enum"],"paths":["Network","DPlay","Multiplayer","Operation","Packet","Lobby"],"modules":["analysis-input.exe","Mission.dll","Trim.dll"]}
+  ]
+}
