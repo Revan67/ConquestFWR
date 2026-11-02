@@ -18,7 +18,7 @@ from pathlib import Path
 
 
 SCHEMA = "cfw.multimodule-extraction-validation.v1"
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.1.0"
 CANONICAL = {
     "analysis-input.exe": "ED8741C0CB727A43B7DE7BE0E73566B04FBC1CBD58B54A62D538E3F39DCB3F52",
     "Mission.dll": "06D40AC043B2A2F72E10C4435EAD28B146CAE6409CB58EBE5BB5F952CA7562A8",
@@ -130,8 +130,7 @@ def compare_entries(module_name: str, module: dict, governed_path: Path | None) 
         "image_sha256": module["hash"],
         "canonical_hash_match": module["hash"] == CANONICAL[module_name],
         "extracted_entries": len(current),
-        "extent_comparison_supported": False,
-        "extent_limitation": "extractor Functions.jsonl has entries/status but no body ranges or sizes",
+        "extent_comparison_supported": bool(current and all("bodyRanges" in row and "bodyByteCount" in row for row in current.values())),
     }
     if governed_path is None:
         result["governed_comparator"] = None
@@ -149,6 +148,51 @@ def compare_entries(module_name: str, module: dict, governed_path: Path | None) 
         "extraction_only_sample": [f"0x{x:08X}" for x in sorted(left - right)[:30]],
         "governed_only_sample": [f"0x{x:08X}" for x in sorted(right - left)[:30]],
     })
+    fields = {
+        "body_ranges": ("bodyRanges", "body_ranges"),
+        "body_size": ("bodyByteCount", "body_size"),
+        "body_sha256": ("bodySha256", "body_sha256"),
+        "instruction_count": ("instructionCount", "instruction_count"),
+        "mnemonic_sha256": ("mnemonicSha256", "mnemonic_sha256"),
+    }
+    comparisons = {}
+    for label, (new_key, old_key) in fields.items():
+        exact = 0
+        mismatches = []
+        supported = 0
+        for entry in sorted(left & right):
+            new_value, old_value = current[entry].get(new_key), governed[entry].get(old_key)
+            if new_value is None or old_value is None:
+                continue
+            supported += 1
+            if label == "body_ranges":
+                new_value = [(item["start"].lower(), item["end"].lower()) for item in new_value]
+                old_value = [(item["start"].lower(), item["end"].lower()) for item in old_value]
+            elif label.endswith("sha256"):
+                new_value, old_value = str(new_value).upper(), str(old_value).upper()
+            if new_value == old_value:
+                exact += 1
+            elif len(mismatches) < 20:
+                mismatches.append({"entry": f"0x{entry:08X}", "extraction": new_value, "governed": old_value})
+        comparisons[label] = {"supported": supported, "exact": exact,
+                              "mismatch_count": supported - exact, "mismatch_sample": mismatches}
+    result["body_metadata_comparison"] = comparisons
+    return result
+
+
+def structured_metadata_coverage(modules: dict[str, dict]) -> dict:
+    fields = ["rva", "bodyRanges", "bodyByteCount", "bodySha256", "instructionCount",
+              "basicBlockCount", "normalizedInstructionSha256", "mnemonicSha256",
+              "controlFlowSha256", "disassemblySha256", "symbolSource"]
+    result = {}
+    for name, module in modules.items():
+        rows = list(new_entries(module).values())
+        result[name] = {
+            "functions": len(rows),
+            "field_counts": {field: sum(row.get(field) is not None for row in rows) for field in fields},
+            "call_sites": sum(1 for _ in jsonl(module["root"] / "Metadata" / "CallSites.jsonl")),
+            "function_references": sum(1 for _ in jsonl(module["root"] / "Metadata" / "FunctionReferences.jsonl")),
+        }
     return result
 
 
@@ -395,6 +439,7 @@ def main() -> int:
         },
         "manifest": manifest,
         "function_entry_comparisons": comparisons,
+        "structured_metadata_coverage": structured_metadata_coverage(modules),
         "failures": failures,
         "cross_module": cross,
         "review_priorities": subsystem_priorities(cross, failures),
