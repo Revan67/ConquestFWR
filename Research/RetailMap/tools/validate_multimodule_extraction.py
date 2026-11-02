@@ -18,7 +18,7 @@ from pathlib import Path
 
 
 SCHEMA = "cfw.multimodule-extraction-validation.v1"
-TOOL_VERSION = "1.1.0"
+TOOL_VERSION = "1.2.0"
 CANONICAL = {
     "analysis-input.exe": "ED8741C0CB727A43B7DE7BE0E73566B04FBC1CBD58B54A62D538E3F39DCB3F52",
     "Mission.dll": "06D40AC043B2A2F72E10C4435EAD28B146CAE6409CB58EBE5BB5F952CA7562A8",
@@ -194,6 +194,61 @@ def structured_metadata_coverage(modules: dict[str, dict]) -> dict:
             "function_references": sum(1 for _ in jsonl(module["root"] / "Metadata" / "FunctionReferences.jsonl")),
         }
     return result
+
+
+def semantic_support_coverage(modules: dict[str, dict]) -> dict:
+    result = {}
+    for name, module in modules.items():
+        metadata = module["root"] / "Metadata"
+        tables = load_json(metadata / "TableCandidates.json")
+        switches = load_json(metadata / "SwitchTables.json")
+        resources = load_json(metadata / "ResourceReferences.json")
+        lifecycle = load_json(metadata / "RttiLifecycle.json")
+        globals_ = list(jsonl(metadata / "GlobalAccessSummaries.jsonl"))
+        cross_path = metadata / "CrossModuleCallSites.json"
+        cross = load_json(cross_path) if cross_path.is_file() else []
+        table_slots = [slot for table in tables for slot in table.get("slots", [])]
+        writes = [write for table in tables for write in table.get("constructorWrites", [])]
+        result[name] = {
+            "table_candidates": len(tables),
+            "table_classifications": dict(sorted(Counter(row.get("classification", "UNKNOWN") for row in tables).items())),
+            "table_slots": len(table_slots),
+            "table_slots_with_function_id": sum(bool(row.get("targetFunctionId")) for row in table_slots),
+            "constructor_writes": len(writes),
+            "constructor_writes_with_function_id": sum(bool(row.get("containingFunctionId")) for row in writes),
+            "switch_sites": len(switches),
+            "switches_with_table_address": sum(row.get("tableAddress") is not None for row in switches),
+            "switches_with_case_values": sum(row.get("caseValues") is not None for row in switches),
+            "switches_with_default_target": sum(row.get("defaultTarget") is not None for row in switches),
+            "resource_call_sites": len(resources),
+            "resources_with_type": sum(row.get("resourceType") is not None for row in resources),
+            "resources_with_id_or_name": sum(row.get("resourceIdOrName") is not None for row in resources),
+            "rtti_lifecycle_records": len(lifecycle),
+            "global_access_summaries": len(globals_),
+            "globals_with_structure_name": sum(row.get("structureName") is not None for row in globals_),
+            "globals_with_array_or_table_relationship": sum(row.get("arrayOrTableRelationship") is not None for row in globals_),
+            "cross_module_call_sites": len(cross),
+            "cross_module_resolved_exports": sum(row.get("resolvedExportRva") is not None for row in cross),
+            "cross_module_decorated_looking_symbols": sum(
+                str(row.get("decoratedSymbol") or "").startswith(("?", "_")) for row in cross
+            ),
+        }
+    return result
+
+
+def provenance_coverage(root: Path) -> dict:
+    analysis = root / "Analysis"
+    environment = load_json(analysis / "Environment.json")
+    extractor = load_json(analysis / "ExtractorProvenance.json")
+    determinism = load_json(analysis / "Determinism.json")
+    return {
+        "environment": environment,
+        "extractor_provenance_sha256": sha256(analysis / "ExtractorProvenance.json"),
+        "extractor_component_count": len(extractor.get("components", [])),
+        "ghidra_installation_file_count": len(extractor.get("ghidraInstallation", {}).get("files", [])),
+        "ghidra_project_aggregate_sha256": extractor.get("ghidraProjectAggregateSha256"),
+        "determinism": determinism,
+    }
 
 
 def failure_audit(modules: dict[str, dict]) -> dict:
@@ -440,6 +495,8 @@ def main() -> int:
         "manifest": manifest,
         "function_entry_comparisons": comparisons,
         "structured_metadata_coverage": structured_metadata_coverage(modules),
+        "semantic_support_coverage": semantic_support_coverage(modules),
+        "provenance_coverage": provenance_coverage(args.extraction),
         "failures": failures,
         "cross_module": cross,
         "review_priorities": subsystem_priorities(cross, failures),
