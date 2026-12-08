@@ -16,7 +16,7 @@ The project has two ordered goals:
 
 Modification notice: this is a modified version of the Program. The modern build conversion,
 retail-restoration work, diagnostics, and documentation are community modifications by Revan67,
-principally dated 2022-12-25 and 2026-03-25 through 2026-08-30. The entire Program Derivative is
+recorded by date in the modification ledger. The entire Program Derivative is
 released solely under the exact terms of the Fever Pitch Studios source license. See
 [MODIFICATIONS.md](MODIFICATIONS.md) for the prominent modification record and
 [LEGAL.md](LEGAL.md) for the repository's compliance and interoperability policy.

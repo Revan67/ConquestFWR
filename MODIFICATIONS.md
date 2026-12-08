@@ -56,4 +56,6 @@ detailed file-level record.
 | 2026-11-09 | Revan67 / ConquestFWR | Traced the reconstructed retail-save warning to the explicit stored-build/current-build comparison after parser and global-data loading, recorded the exact packed versions and save offset, and kept mission continuation and field preservation open. No compatibility bypass or gameplay change was made. |
 | 2026-11-09 | Revan67 / ConquestFWR | Recorded the failed real retail-to-current save-load control: loading continued beyond the version warning but produced a planet with zero system ID and faulted during terrain-footprint registration. The synthetic parser candidate remains unaccepted; no guard, default value, or version bypass was introduced. |
 
+| 2026-12-07 | Revan67 / ConquestFWR | Documented retail and Debug save-load controls, a same-build fog-of-war crash, retail parser findings, and bounded rendering, harvesting, and construction investigations. No game behavior, save payload, or raw retail evidence was added. |
+
 Future material modifications must add a dated and attributed entry here before distribution.
