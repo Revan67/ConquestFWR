@@ -226,24 +226,56 @@ void RepellentCloud::PhysicalUpdate (SINGLE dt)
 {
 	if(!bReady)
 		return;
-	angle += dt*0.1;
-	if(angle > 2*PI)
-		angle -= 2*PI;
-	time += dt;
+	// 0051CDC8 wraps the unrounded angle and compares the unrounded time.
+	static const double turnRate = 0.1;
+	static const SINGLE fullTurn = 2*PI;
+	static const double fadeSeconds = 2.0;
+	const SINGLE duration = data->duration;
+	SINGLE * const rotation = &angle;
+	SINGLE * const elapsed = &time;
+	unsigned short status;
+	__asm
+	{
+		mov ecx, rotation
+		fld dt
+		fmul turnRate
+		fadd dword ptr [ecx]
+		fcom fullTurn
+		fnstsw ax
+		test ah, 41h
+		jne storeAngle
+		fsub fullTurn
+	storeAngle:
+		fstp dword ptr [ecx]
 
-	if(time < data->duration-2.0)
-	{
-		for(U32 i = 0; i < numSquares; ++i)
-		{
-			clAlpha[i] = __min(clAlpha[i]+(64*dt),128);
-		}
+		mov ecx, elapsed
+		fld dt
+		fadd dword ptr [ecx]
+		fst dword ptr [ecx]
+		fld duration
+		fsub fadeSeconds
+		fcompp
+		fnstsw status
 	}
-	else
+
+	const bool fadeIn = (status & 0x4100) == 0;
+	const SINGLE step = fadeIn ? 64*dt : -64*dt;
+	for(U32 i = 0; i < numSquares; ++i)
 	{
-		for(U32 i = 0; i < numSquares; ++i)
+		// Truncate the unrounded positive alpha as at 0051CE6B / 0051CECA.
+		int level = clAlpha[i];
+		__asm
 		{
-			clAlpha[i] = __max(clAlpha[i]-(64*dt),0);
+			fild level
+			fadd step
+			fist level
+			fild level
+			fcompp
+			fnstsw status
 		}
+		if ((status & 0x4100) == 0)
+			--level;
+		clAlpha[i] = fadeIn ? __min(level,128) : __max(level,0);
 	}
 
 	if(numSquares == 1)

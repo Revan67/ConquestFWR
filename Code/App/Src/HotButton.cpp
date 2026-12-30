@@ -22,7 +22,6 @@
 #include "DrawAgent.h"
 #include "IShapeLoader.h"
 #include "Sfx.h"
-#include "IInterfaceManager.h"
 #include <DSounds.h>
 
 #include <TComponent.h>
@@ -240,21 +239,6 @@ void HotButton::InitHotButton (const HOTBUTTON_DATA & data, BaseHotRect * _paren
 	screenRect.top = IDEAL2REALY(data.yOrigin) + parent->screenRect.top;
 	screenRect.bottom = screenRect.top + height - 1;
 	screenRect.right = screenRect.left + width - 1;
-
-	{
-		static FILE* _hbf = nullptr;
-		if (!_hbf) _hbf = fopen("debug/hotbutton_diag.txt", "w");
-		if (_hbf) {
-			fprintf(_hbf, "HotButton: baseImage=%u xOrig=%d yOrig=%d w=%d h=%d parentL=%d parentT=%d -> L=%d T=%d R=%d B=%d txt=%d\n",
-				(unsigned)data.baseImage, (int)data.xOrigin, (int)data.yOrigin,
-				(int)width, (int)height,
-				(int)parent->screenRect.left, (int)parent->screenRect.top,
-				(int)screenRect.left, (int)screenRect.top,
-				(int)screenRect.right, (int)screenRect.bottom,
-				(int)data.buttonText);
-			fflush(_hbf);
-		}
-	}
 
 	//
 	// calculate text offset
@@ -482,13 +466,6 @@ void HotButton::draw (void)
 	BATCH->set_state(RPR_BATCH,FALSE);
 	U32 state;
 
-	bool bFlash = INTERMAN->RenderHotkeyFlashing(hotkeyID);
-	
-	if(bFlash)
-	{
-		state = GTHBSHP_MOUSE_FOCUS;
-	}
-	else
 	if (bDisabled)
 	{
 		state = GTHBSHP_DISABLED;
@@ -635,19 +612,6 @@ void HotButtonFactory::init (void)
 //
 HANDLE HotButtonFactory::CreateArchetype (PGENTYPE _pArchetype, GENBASE_TYPE objClass, void *_data)
 {
-	{
-		const char* _n = GENDATA->GetArchName(_pArchetype);
-		if (_n && strstr(_n, "Tab"))
-		{
-			GT_HOTBUTTON * _d = (GT_HOTBUTTON *) _data;
-			FILE* _dbgf = fopen("debug/factory_debug.txt", "a");
-			if (_dbgf) {
-				fprintf(_dbgf, "HotButtonFactory::CreateArchetype name='%s' objClass=%d buttonType=%d\n",
-					_n, (int)objClass, (int)_d->buttonType);
-				fclose(_dbgf);
-			}
-		}
-	}
 	if (objClass == GBT_HOTBUTTON)
 	{
 		GT_HOTBUTTON * data = (GT_HOTBUTTON *) _data;

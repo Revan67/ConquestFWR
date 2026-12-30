@@ -1221,7 +1221,7 @@ HRESULT TextureLibrary::get_pipe_info( void )
 	irp_max_texture_width = 2048;
 	irp_max_texture_height = 2048;
 
-	//render_pipe->query_device_ability( RP_A_TEXTURE_SQUARE_ONLY, &irp_needs_square );
+	render_pipe->query_device_ability( RP_A_TEXTURE_SQUARE_ONLY, &irp_needs_square );
 	//render_pipe->query_device_ability( RP_A_TEXTURE_MAX_WIDTH, &irp_max_texture_width );
 	//render_pipe->query_device_ability( RP_A_TEXTURE_MAX_HEIGHT, &irp_max_texture_height );
 

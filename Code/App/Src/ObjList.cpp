@@ -16,7 +16,7 @@
 
 #include "TResClient.h"
 #include "IObject.h"
-#include "Objlist.h"
+#include "ArchetypeRecord.h"
 #include "Objwatch.h"
 #include "ObjClass.h"
 #include "IResource.h"
@@ -224,105 +224,10 @@ enum CURSOR_MODE
 
 //--------------------------------------------------------------------------//
 //
-struct ARCHDATATYPE
-{
-	C8 name[32];
-	BASIC_DATA * objData;
-	U32 dataSize;		// size of data chunk in bytes
-	bool editDropable:1;	// if true, add to insertionlist
-};
-
-//--------------------------------------------------------------------------//
-//
 struct ARCHDATA
 {
 	U32 numArchetypes;
 	ARCHDATATYPE type[];
-};
-//--------------------------------------------------------------------------//
-//
-struct ARCHNODE 
-{
-	struct ARCHNODE * prev, * next;
-	U32 usage;
-	ARCHDATATYPE * archDataType;
-	COMPTR<IObjectFactory> factory;
-	HANDLE hArchetype;
-
-#ifndef FINAL_RELEASE
-	
-	struct NAMENODE
-	{
-		NAMENODE * pNext;
-		const char * szName;
-	} * nameList;
-
-	~ARCHNODE (void)
-	{
-		reset();
-	}
-
-	void reset (void)		// flush the names list
-	{
-		NAMENODE * node = nameList;
-
-		while (node)
-		{
-			nameList = node->pNext;
-			delete node;
-			node = nameList;
-		}
-	}
-
-	void addName (const char * name)
-	{
-		if (name)
-		{
-			NAMENODE * node = new NAMENODE;
-			node->pNext = nameList;
-			nameList = node;
-			node->szName = name;
-		}
-	}
-
-	void removeName (const char * name)
-	{
-		if (name)
-		{
-			NAMENODE * node = nameList, *prev=0;
-
-			while (node)
-			{
-	//			if (strcmp(name, node->szName) == 0)
-				if (name == node->szName)
-				{
-					if (prev)
-						prev->pNext = node->pNext;
-					else
-						nameList = node->pNext;
-					delete node;
-					break;
-				}
-
-				prev = node;
-				node = node->pNext;
-			}
-		}
-	}
-
-#endif
-
-	ARCHNODE (void)
-	{
-		memset(this, 0, sizeof(*this));
-	}
-
-private:
-	// not allowed
-	ARCHNODE & operator = (const ARCHNODE & obj)
-	{
-		return *this;
-	}
 };
 //--------------------------------------------------------------------------//
 //
@@ -625,7 +530,6 @@ struct DACOM_NO_VTABLE ObjectList : public IObjectList,
 	bool bWarningIssued;
 	bool bWasQuickLoad;
 	U32 objectsOnScreen, totalObjects;
-	U32 numProjectiles;
 	S32 numLights;
 	//
 	//
@@ -798,10 +702,6 @@ struct DACOM_NO_VTABLE ObjectList : public IObjectList,
 
 	virtual void __stdcall IncrementShipsToRender (void);
 
-	virtual bool __stdcall CreateProjectile();
-
-	virtual void __stdcall ReleaseProjectile();
-
 	virtual void __stdcall DEBUG_IncLightCount (void);
 
 	virtual void __stdcall DEBUG_DecLightCount (void);
@@ -936,7 +836,6 @@ ObjectList::ObjectList (void) : point(0), point2(1)
 {
 	bHasFocus = 1;
 	resPriority = OBJLIST_PRIORITY;
-	numProjectiles = 0;
 }
 //--------------------------------------------------------------------------//
 //
@@ -1372,20 +1271,6 @@ void ObjectList::Render (void)
 							closest = closeness;
 							highlighted = ptr;
 						}
-					}
-					ptr = ptr->next;
-				}
-			}
-			else
-			{
-				//some objects still expect to have test highlight called
-				ptr = objectList;
-
-				while (ptr)
-				{
-					if (ptr->bVisible && (ptr->objClass & CF_SELECT2PASS))
-					{
-						ptr->TestHighlight(selectionRect);
 					}
 					ptr = ptr->next;
 				}
@@ -2081,24 +1966,6 @@ void ObjectList::IncrementShipsToRender()
 }
 //--------------------------------------------------------------------------//
 //
-bool ObjectList::CreateProjectile()
-{
-	USER_DEFAULTS * defaults = DEFAULTS->GetDefaults();
-	if(numProjectiles < defaults->maxProjectiles)
-	{
-		++numProjectiles;
-		return true;
-	}
-	return false;
-}
-//--------------------------------------------------------------------------//
-//
-void ObjectList::ReleaseProjectile()
-{
-	if(numProjectiles > 0)
-		--numProjectiles;
-}
-//--------------------------------------------------------------------------//
 // TODO: Put some logic here for shadow system
 //
 void * ObjectList::FindObject (U32 dwMissionID, U32 fromPlayerID, OBJPTR<IBaseObject> & obj, enum OBJID objid) 
@@ -3555,7 +3422,6 @@ U32 ObjectList::getNumArchetypes (void)
 //
 BOOL32 ObjectList::Close (void)
 {
-	numProjectiles = 0;
 	bInLocalUpdate = false;		// prevent false secondary asserts
 	bInsideClose = true;
 	MENU->RemoveAllFromPartMenu();

@@ -21,7 +21,7 @@
 #include "UserDefaults.h"
 #include "Startup.h"
 #include "IAdmiral.h"
-#include <DFlagship.h>
+#include "RetailFlagship.h"
 #include "CommPacket.h"
 #include "MPart.h"
 #include "ObjSet.h"
@@ -3409,6 +3409,18 @@ SINGLE getFeatureDamageBonus(AdmiralBonuses & data,M_OBJCLASS sourceMObjClass,AR
 SINGLE Flagship::GetDamageBonus(M_OBJCLASS sourceMObjClass,ARMOR_TYPE sourceArmor,OBJCLASS targetObjClass,M_RACE targetRace, ARMOR_TYPE targetArmor)
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+	{
+		double bonus = retail.forShip(sourceMObjClass).damage;
+		if ((targetRace == M_TERRAN && retail.antiTerran) ||
+			(targetRace == M_MANTIS && retail.antiMantis) ||
+			(targetRace == M_SOLARIAN && retail.antiSolarian))
+			bonus += 0.15;
+		if (targetObjClass == OC_PLATFORM && retail.platformKiller)
+			bonus += 0.5;
+		return static_cast<SINGLE>(bonus);
+	}
 	SINGLE bonus = 0;
 	
 	//first the base bonuses
@@ -3468,6 +3480,9 @@ SINGLE getFeatureDefenceBonus(AdmiralBonuses & data,M_OBJCLASS targetMObjClass, 
 SINGLE Flagship::GetDefenceBonus(M_OBJCLASS targetMObjClass, ARMOR_TYPE targetArmor)
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+		return retail.evasiveManuvers ? 0.25f : 0.0f;
 
 	SINGLE bonus = 0;
 
@@ -3495,6 +3510,9 @@ SINGLE Flagship::GetDefenceBonus(M_OBJCLASS targetMObjClass, ARMOR_TYPE targetAr
 //
 SINGLE Flagship::GetFighterDamageBonus()
 {
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, ARCHLIST->GetArchetypeData(pArchetype), retail))
+		return retail.superFighters ? 0.5f : 0.0f;
 	return 0.0;
 }
 //---------------------------------------------------------------------------
@@ -3534,6 +3552,9 @@ SINGLE getFeatureSpeedBonus(AdmiralBonuses & data,M_OBJCLASS shipMObjClass, ARMO
 SINGLE Flagship::GetSpeedBonus(M_OBJCLASS shipMObjClass, ARMOR_TYPE shipArmor)
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+		return retail.forShip(shipMObjClass).speed;
 
 	SINGLE bonus = 0;
 
@@ -3594,6 +3615,16 @@ SINGLE getFeatureSupplyBonus(AdmiralBonuses & data,M_OBJCLASS shipMObjClass, ARM
 U32 Flagship::ConvertSupplyBonus(M_OBJCLASS shipMObjClass, ARMOR_TYPE shipArmor, U32 suppliesUsed)
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+	{
+		const SINGLE usage = retail.forShip(shipMObjClass).supplyUsage;
+		suppliesUsed = static_cast<U32>(suppliesUsed * (1.0 + usage));
+		// Both zero-result branches compare against the special field (+0x2AC).
+		if (!suppliesUsed && (rand() % 1000) * 0.001 > retail.special.supplyUsage)
+			suppliesUsed = 1;
+		return suppliesUsed;
+	}
 
 	SINGLE bonus = 0;
 
@@ -3659,6 +3690,9 @@ SINGLE getFeatureSensorBonus(AdmiralBonuses & data,M_OBJCLASS shipMObjClass, ARM
 SINGLE Flagship::GetSensorBonus(M_OBJCLASS shipMObjClass, ARMOR_TYPE shipArmor)
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+		return retail.forShip(shipMObjClass).sensors;
 
 	SINGLE bonus = 0;
 
@@ -3686,12 +3720,18 @@ SINGLE Flagship::GetSensorBonus(M_OBJCLASS shipMObjClass, ARMOR_TYPE shipArmor)
 //
 SINGLE Flagship::GetFighterTargetingBonus()
 {
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, ARCHLIST->GetArchetypeData(pArchetype), retail))
+		return retail.superFighters ? 0.2f : 0.0f;
 	return 0.0;
 }
 //---------------------------------------------------------------------------
 //
 SINGLE Flagship::GetFighterDodgeBonus()
 {
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, ARCHLIST->GetArchetypeData(pArchetype), retail))
+		return retail.superFighters ? 0.2f : 0.0f;
 	return 0.0;
 }
 //---------------------------------------------------------------------------
@@ -3731,6 +3771,9 @@ SINGLE getFeatureRangeBonus(AdmiralBonuses & data,M_OBJCLASS shipMObjClass, ARMO
 SINGLE Flagship::GetRangeBonus(M_OBJCLASS shipMObjClass, ARMOR_TYPE shipArmor)
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+		return retail.forShip(shipMObjClass).rangeModifier;
 
 	SINGLE bonus = 0;
 
@@ -3769,6 +3812,9 @@ bool Flagship::IsInFleetRepairMode()
 U32 Flagship::GetToolbarImage()
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+		return retail.toolbarInfo.baseImage;
 	return flagData->toolbarInfo.baseImage;
 }
 //---------------------------------------------------------------------------
@@ -3776,6 +3822,9 @@ U32 Flagship::GetToolbarImage()
 HBTNTXT::BUTTON_TEXT Flagship::GetToolbarText()
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+		return retail.toolbarInfo.buttonText;
 	return flagData->toolbarInfo.buttonText;
 }
 //---------------------------------------------------------------------------
@@ -3783,6 +3832,9 @@ HBTNTXT::BUTTON_TEXT Flagship::GetToolbarText()
 HBTNTXT::HOTBUTTONINFO Flagship::GetToolbarStatusText()
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+		return retail.toolbarInfo.buttonStatus;
 	return flagData->toolbarInfo.buttonStatus;
 }
 //---------------------------------------------------------------------------
@@ -3790,6 +3842,9 @@ HBTNTXT::HOTBUTTONINFO Flagship::GetToolbarStatusText()
 HBTNTXT::MULTIBUTTONINFO Flagship::GetToolbarHintbox ()
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	RetailFlagshipTail retail;
+	if (ReadRetailFlagshipTail(pArchetype, flagData, retail))
+		return retail.toolbarInfo.buttonHintbox;
 	return flagData->toolbarInfo.buttonHintbox;
 }
 //---------------------------------------------------------------------------
@@ -3987,6 +4042,8 @@ void Flagship::MoveDoneHint(IBaseObject * ship)
 struct BT_COMMAND_KIT * Flagship::GetAvailibleCommandKit(U32 index)
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	if (GetArchetypeRecordSize(pArchetype, flagData) == RETAIL_FLAGSHIP_BYTES)
+		return NULL;
 	if(flagData->commandKits[index][0])
 	{
 		return (BT_COMMAND_KIT *)(ARCHLIST->GetArchetypeData(flagData->commandKits[index]));
@@ -3998,6 +4055,8 @@ struct BT_COMMAND_KIT * Flagship::GetAvailibleCommandKit(U32 index)
 U32 Flagship::GetAvailibleCommandKitID(U32 index)
 {
 	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
+	if (GetArchetypeRecordSize(pArchetype, flagData) == RETAIL_FLAGSHIP_BYTES)
+		return 0;
 	if(flagData->commandKits[index][0])
 	{
 		return ARCHLIST->GetArchetypeDataID(flagData->commandKits[index]);
@@ -4442,7 +4501,7 @@ void Flagship::findBestTargets (OBJPTR<IBaseObject> * targetList, Vector searchP
 		// get all the objects that are potential targets
 		ObjMapIterator it(systemID, searchPos, (bSeekRange) ? SEEK_RANGE : ATTACK_RANGE, playerID);
 		MPart part;
-
+		const bool isGroupList = targetList != targets;
 		IBaseObject * bestTargets[NUM_TARGETS];
 		U32 betterHullMax = 0;
 		U32 bestHullMax = 0;
@@ -4501,7 +4560,7 @@ void Flagship::findBestTargets (OBJPTR<IBaseObject> * targetList, Vector searchP
 							{
 								testThreat += 40;
 							}
-							if(it->dwMissionID == formationTargetID)
+							if (isGroupList && it->dwMissionID == formationTargetID)
 							{
 								testThreat += 1000;
 							}
@@ -4537,8 +4596,8 @@ void Flagship::findBestTargets (OBJPTR<IBaseObject> * targetList, Vector searchP
 									}
 								}
 							}
-
-							if(!bBest)
+							// The flagship keeps only the displaced leader in its second slot.
+							if (isGroupList && !bBest)
 							{
 								if (testThreat > betterThreat)
 								{
@@ -5426,18 +5485,20 @@ void Flagship::resolve (void)
 //
 void Flagship::initFlagship (const FLAGSHIP_INIT & data)
 {
-	BT_FLAGSHIP_DATA * flagData = (BT_FLAGSHIP_DATA *) (ARCHLIST->GetArchetypeData(pArchetype));
-	attackRadius = data.pData->attackRadius;
-	admiralHotkey = BASE_FLAGSHIP_SAVELOAD::NO_HOTKEY;
+	RetailFlagshipTail retail;
+	const bool isRetail = ReadRetailFlagshipTail(data.pArchetype, data.pData, retail);
+	attackRadius = isRetail ? retail.attackRadius : data.pData->attackRadius;
+	admiralHotkey = isRetail ? static_cast<BASE_FLAGSHIP_SAVELOAD::AdmiralHotkey>(retail.admiralHotkey)
+		: BASE_FLAGSHIP_SAVELOAD::NO_HOTKEY;
 	admiralTactic = netAdmiralTactic = AT_DEFEND;
 	memset(knownFormations,0,sizeof(U32)*6);
 	
 	U32 count;
-	for(count = 0; count < 2; ++count)
+	for(count = 0; !isRetail && count < 2; ++count)
 	{
-		if(flagData->startingFormations[count][0])
+		if(data.pData->startingFormations[count][0])
 		{
-			U32 formID = ARCHLIST->GetArchetypeDataID(flagData->startingFormations[count]);
+			U32 formID = ARCHLIST->GetArchetypeDataID(data.pData->startingFormations[count]);
 			if(formID)
 				knownFormations[count] = formID;
 		}
@@ -6228,12 +6289,16 @@ HANDLE FlagshipFactory::CreateArchetype (const char *szArchname, OBJCLASS objCla
 
 	if (objClass == OC_SPACESHIP)
 	{
+		PARCHETYPE archetype = ARCHLIST->GetArchetype(szArchname);
+		const U32 bytes = GetArchetypeRecordSize(archetype, _data);
+		if (bytes != RETAIL_FLAGSHIP_BYTES && bytes != sizeof(BT_FLAGSHIP_DATA))
+			return 0;
 		BT_FLAGSHIP_DATA * data = (BT_FLAGSHIP_DATA *) _data;
 
 		if (data->type == SSC_FLAGSHIP)	   
 		{
 			result = new OBJTYPE();
-			if (result->loadSpaceshipArchetype(data, ARCHLIST->GetArchetype(szArchname)) == false)
+			if (result->loadSpaceshipArchetype(data, archetype) == false)
 				goto Error;
 		}
 		goto Done;

@@ -317,7 +317,6 @@ void PlasmaBolt::InitWeapon (IBaseObject * owner, const class TRANSFORM & orient
 //
 PlasmaBolt::~PlasmaBolt (void)
 {
-	OBJLIST->ReleaseProjectile();
 	if (hSound)
 		SFXMANAGER->CloseHandle(hSound);
 	if(trail != 0)

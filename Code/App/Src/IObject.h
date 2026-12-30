@@ -372,7 +372,7 @@ public:
 	
 	virtual bool GetMissionData (MDATA & mdata) const;	// return true if message was handled
 
-	virtual bool MatchesSomeFilter(DWORD filter);
+	bool MatchesSomeFilter(DWORD filter);
 
 	virtual S32 GetObjectIndex (void) const;		// return engine index, if any
 

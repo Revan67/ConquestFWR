@@ -405,11 +405,49 @@ BOOL32 WormholeBlast::Update ()
 		{
 			if(!strips[i].bActive)
 			{
-				strips[i].altitude = ((MAX_CS_ALTITUDE-MIN_CS_ALTITUDE)*((rand()%1000)/1000.0)+MIN_CS_ALTITUDE)/(radius);
-				strips[i].maxTime = (MAX_CS_TIME-MIN_CS_TIME)*((rand()%1000)/1000.0)+MIN_CS_TIME;
+				// 00580A56 scales each residue on the x87 stack until the field store.
+				static const double scale = 0.001;
+				static const double altitudeSpan = MAX_CS_ALTITUDE-MIN_CS_ALTITUDE;
+				static const double altitudeMin = MIN_CS_ALTITUDE;
+				static const double timeSpan = MAX_CS_TIME-MIN_CS_TIME;
+				static const double timeMin = MIN_CS_TIME;
+				const SINGLE stripRadius = radius;
+				const int altitudeDraw = rand()%1000;
+				SINGLE value;
+				__asm
+				{
+					fild altitudeDraw
+					fmul scale
+					fmul altitudeSpan
+					fadd altitudeMin
+					fdiv stripRadius
+					fstp value
+				}
+				strips[i].altitude = value;
+				const int durationDraw = rand()%1000;
+				__asm
+				{
+					fild durationDraw
+					fmul scale
+					fmul timeSpan
+					fadd timeMin
+					fstp value
+				}
+				strips[i].maxTime = value;
 				strips[i].segments = (MAX_CS_SEGMENTS-MIN_CS_SEGMENTS)*((rand()%1000)/1000.0)+MIN_CS_SEGMENTS;
 				strips[i].startIndex = (MAX_CLOUD_SPOKES)*((rand()%1000)/1000.0);
-				strips[i].timeSegementDif = (MAX_CS_SEG_DT-MIN_CS_SEG_DT)*((rand()%1000)/1000.0)+MIN_CS_SEG_DT;
+				const int gapDraw = rand()%1000;
+				static const double gapSpan = MAX_CS_SEG_DT-MIN_CS_SEG_DT;
+				static const double gapMin = MIN_CS_SEG_DT;
+				__asm
+				{
+					fild gapDraw
+					fmul scale
+					fmul gapSpan
+					fadd gapMin
+					fstp value
+				}
+				strips[i].timeSegementDif = value;
 				strips[i].bActive = true;
 				strips[i].time = 0;
 				++numStrips;
@@ -427,8 +465,26 @@ void WormholeBlast::PhysicalUpdate (SINGLE dt)
 	{
 		if(strips[i].bActive)
 		{
-			strips[i].time+= dt;
-			if(strips[i].time-(strips[i].timeSegementDif*strips[i].segments) > strips[i].maxTime)
+			// 00580BB7 stores time, then tests the unrounded sum minus the strip duration.
+			CloudStrip & strip = strips[i];
+			SINGLE * const elapsed = &strip.time;
+			const __int64 segments = strip.segments;
+			const SINGLE gap = strip.timeSegementDif;
+			const SINGLE limit = strip.maxTime;
+			unsigned short status;
+			__asm
+			{
+				mov eax, elapsed
+				fld dt
+				fadd dword ptr [eax]
+				fst dword ptr [eax]
+				fild segments
+				fmul gap
+				fsubp st(1), st(0)
+				fcomp limit
+				fnstsw status
+			}
+			if ((status & 0x4100) == 0)
 			{
 				strips[i].bActive = false;
 				--numStrips;

@@ -31,6 +31,7 @@
 // #include <dsetup.h>  // DirectPlay lobby registration — not available on Windows 11
 
 #include <stdio.h>
+#include <stddef.h>
 #include <commdlg.h>               // Common dialogs
 #include <shlwapi.h>
 //----------------------------------------------------------------------------
@@ -53,6 +54,12 @@ static char szVersion[] = "1.00";
 
 #define DEFAULTS_VERSION 11
 #define MAX_MRU	4		// remember last four files loaded
+
+static const U32 DEFAULT_MAX_PROJECTILES = 20;
+static const DWORD RETAIL_DEFAULTS_SIZE = 100;
+static const U32 RETAIL_DEFAULTS_VERSION = 10;
+static_assert(offsetof(USER_DEFAULTS, maxProjectiles) == RETAIL_DEFAULTS_SIZE, "Retail defaults prefix");
+static_assert(sizeof(USER_DEFAULTS) == 104, "Current defaults record size");
 
 bool DoEulaWin(char * eulaFile);
 
@@ -189,7 +196,7 @@ void UserDefaults::init (void)
 	userDefaults.bHardwareRender = 1;
 	userDefaults.soundState.init();
 	userDefaults.bHardwareCursor = 1;
-	userDefaults.maxProjectiles = 20;
+	userDefaults.maxProjectiles = DEFAULT_MAX_PROJECTILES;
 
 	pUserDefaults = & userDefaults;
 }
@@ -378,11 +385,54 @@ Done0:
 #endif // !_DEMO_
 //----------------------------------------------------------------------------
 //
+static bool decodeRegistryDefaults (USER_DEFAULTS & data, DWORD size, DWORD type)
+{
+	if (type != REG_BINARY)
+		return false;
+	if (size == sizeof(data) && data.dwVersion == DEFAULTS_VERSION)
+		return true;
+
+#ifndef _DEMO_
+	if (size == RETAIL_DEFAULTS_SIZE && data.dwVersion == RETAIL_DEFAULTS_VERSION)
+	{
+		data.dwSize = sizeof(data);
+		data.dwVersion = DEFAULTS_VERSION;
+		data.maxProjectiles = DEFAULT_MAX_PROJECTILES;
+		return true;
+	}
+#endif
+
+	return false;
+}
+
+static void storeRegistryDefaults (HKEY key, const char * name, const USER_DEFAULTS & data)
+{
+#ifndef _DEMO_
+	USER_DEFAULTS disk;
+	DWORD size = sizeof(disk);
+	DWORD type = 0;
+	const LSTATUS status = RegQueryValueEx(key, name, 0, &type, (U8 *)&disk, &size);
+	if (status != ERROR_SUCCESS && status != ERROR_FILE_NOT_FOUND)
+		return;
+
+	// Preserve any version-11 projectile limit for this specific key.
+	const bool keepCurrent = status == ERROR_SUCCESS && type == REG_BINARY &&
+		size == sizeof(disk) && disk.dwVersion == DEFAULTS_VERSION;
+	memcpy(&disk, &data, RETAIL_DEFAULTS_SIZE);
+	disk.dwSize = keepCurrent ? sizeof(disk) : RETAIL_DEFAULTS_SIZE;
+	disk.dwVersion = keepCurrent ? DEFAULTS_VERSION : RETAIL_DEFAULTS_VERSION;
+	RegSetValueEx(key, name, 0, REG_BINARY, (const U8 *)&disk, disk.dwSize);
+#else
+	RegSetValueEx(key, name, 0, REG_BINARY, (const U8 *)&data, sizeof(data));
+#endif
+}
+
 BOOL32 UserDefaults::LoadDefaults (void)
 {
 	BOOL32 result = 0;
 	HKEY hkey;
 	U32 cbData, dwType;
+	USER_DEFAULTS loaded = {};
 
 	if (openKey(hkey))
 	{
@@ -393,11 +443,12 @@ BOOL32 UserDefaults::LoadDefaults (void)
 			{
 				char buffer[256];
 				sprintf(buffer, "%s-%s", szDefaultsKey, playerName);
-				cbData = sizeof(userDefaults);
-				if (RegQueryValueEx(hkey, buffer, 0, &dwType, (U8 *)&userDefaults, &cbData) == ERROR_SUCCESS)
+				cbData = sizeof(loaded);
+				if (RegQueryValueEx(hkey, buffer, 0, &dwType, (U8 *)&loaded, &cbData) == ERROR_SUCCESS)
 				{
-					if (dwType == REG_BINARY && cbData == sizeof(USER_DEFAULTS) && userDefaults.dwVersion == DEFAULTS_VERSION)
+					if (decodeRegistryDefaults(loaded, cbData, dwType))
 					{
+						memcpy(&userDefaults, &loaded, sizeof(userDefaults));
 						result = 1;
 						RegCloseKey(hkey);
 						return result;
@@ -417,18 +468,18 @@ BOOL32 UserDefaults::LoadDefaults (void)
 			}
 		}
 
-		cbData = sizeof(userDefaults);
+		cbData = sizeof(loaded);
 
-		if (RegQueryValueEx(hkey, szDefaultsKey, 0, &dwType, (U8 *)&userDefaults, &cbData) == ERROR_SUCCESS)
+		if (RegQueryValueEx(hkey, szDefaultsKey, 0, &dwType, (U8 *)&loaded, &cbData) == ERROR_SUCCESS)
 		{
-			if (dwType != REG_BINARY)
+			if (decodeRegistryDefaults(loaded, cbData, dwType))
 			{
-				CQERROR1("%s", _localLoadString(IDS_BAD_REGISTRY_VALUE));
-				init();
+				memcpy(&userDefaults, &loaded, sizeof(userDefaults));
 			}
 			else
-			if (cbData != sizeof(USER_DEFAULTS) || userDefaults.dwVersion != DEFAULTS_VERSION)
 			{
+				if (dwType != REG_BINARY)
+					CQERROR1("%s", _localLoadString(IDS_BAD_REGISTRY_VALUE));
 				init();
 			}
 		}
@@ -482,14 +533,14 @@ BOOL32 UserDefaults::StoreDefaults (void)
 		if (CQFLAGS.bFullScreen==0)
 			setWindowDefaults();
 
-		RegSetValueEx(hkey, szDefaultsKey, 0, REG_BINARY, (U8 *)&userDefaults, sizeof(userDefaults));
+		storeRegistryDefaults(hkey, szDefaultsKey, userDefaults);
 		{
 			char playerName[64];
 			if (GetStringFromRegistry(NAME_REG_KEY, playerName, sizeof(playerName)))
 			{
 				char buffer[256];
 				sprintf(buffer, "%s-%s", szDefaultsKey, playerName);
-				RegSetValueEx(hkey, buffer, 0, REG_BINARY, (U8 *)&userDefaults, sizeof(userDefaults));
+				storeRegistryDefaults(hkey, buffer, userDefaults);
 			}
 		}
 		RegCloseKey(hkey);

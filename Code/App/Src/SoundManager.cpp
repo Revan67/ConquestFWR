@@ -74,9 +74,9 @@ void SOUNDSTATE::init (void)
 	chat.bMute = false;
 };
 
-inline SINGLE scaleVolume (S32 volume)
+inline SINGLE scaleVolume (S32 volume, SINGLE input = 1.0F)
 {
-	return SINGLE(volume - MIN_VOLUME) / (MAX_VOLUME-MIN_VOLUME);
+	return SINGLE(volume - MIN_VOLUME) * input * 0.1F;
 }
 
 //--------------------------------------
@@ -1429,15 +1429,15 @@ void SoundMan::updateVolumeState (S32 dt)	// milliseconds
 SINGLE SoundMan::getCommVolume (SINGLE volume)
 {
 	if (soundPriority == CHAT)
-		return ((volume * scaleVolume(state.comms.volume)) - 0.75F);
+		return scaleVolume(state.comms.volume, volume) - 0.75F;
 	else
-		return volume * scaleVolume(state.comms.volume);
+		return scaleVolume(state.comms.volume, volume);
 }
 //--------------------------------------------------------------------------//
 // calculate the volume for a Chat stream
 SINGLE SoundMan::getChatVolume (SINGLE volume)
 {
-	return volume * scaleVolume(state.chat.volume);
+	return scaleVolume(state.chat.volume, volume);
 }
 //--------------------------------------------------------------------------//
 // calculate the volume for Music

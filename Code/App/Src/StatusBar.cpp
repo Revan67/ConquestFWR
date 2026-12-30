@@ -351,6 +351,13 @@ GENRESULT StatusBarResource::Notify (U32 message, void *param)
 	case CQE_START3DMODE:
 		reloadFonts(true);
 		break;
+	case CQE_ENTERING_INGAMEMODE:
+		if (font)
+		{
+			reloadFonts(false);
+			reloadFonts(true);
+		}
+		break;
 	case CQE_END3DMODE:
 		reloadFonts(false);
 		break;
@@ -418,10 +425,10 @@ void StatusBarResource::reloadFonts (bool bLoad)
 	}
 	else
 	{
-		font.free();
 		shadowFont.free();
 		fontName.free();
 		shadowFontName.free();
+		font.free();
 	}
 }
 //--------------------------------------------------------------------------//

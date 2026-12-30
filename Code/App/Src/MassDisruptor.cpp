@@ -343,7 +343,7 @@ void MassDisruptor::InitWeapon (IBaseObject * _owner, const class TRANSFORM & or
 		targetID = _target->GetPartID();
 		
 		VOLPTR(IExtent) extentObj = _target;
-//		mc = &extentObj->GetMeshChain();
+		mc = &extentObj->GetMeshChain();
 		float box[6];
 		_target->GetObjectBox(box);
 		scale.set(box[BBOX_MAX_X],box[BBOX_MAX_Y],box[BBOX_MAX_Z]);
@@ -455,7 +455,7 @@ void MassDisruptor::ResolveAssociations()
 	if(target && owner)
 	{
 		VOLPTR(IExtent) extentObj = target;
-//		mc = &extentObj->GetMeshChain();
+		mc = &extentObj->GetMeshChain();
 		float box[6];
 		target.Ptr()->GetObjectBox(box);
 		scale.set(box[BBOX_MAX_X],box[BBOX_MAX_Y],box[BBOX_MAX_Z]);

@@ -714,15 +714,31 @@ SINGLE __fastcall ConvertDSoundToFloat (S32 dsvolume)
 //
 S32 __fastcall ConvertFloatToDSound (SINGLE volume)
 {
-	if (volume > 1.0)
-		volume = 1.0;
-	else
-	if (volume < 0.0)
-		volume = 0.0;
-	if (volume == 0.0)
+	if (volume >= 1.0F)
+		return 0;
+	if (!(volume > 0.0F))
 		return -10000;
-	else
-		return S32((1.0F - volume) * MIN_DSVOLUME);
+
+	const SINGLE minimumVolume = MIN_DSVOLUME;
+	U16 originalControl, truncateControl;
+	S32 result;
+
+	// Retail applies the caller's x87 precision to both operations.
+	// Round toward zero only when converting the result to an integer.
+	__asm
+	{
+		fld1
+		fsub volume
+		fmul minimumVolume
+		fnstcw originalControl
+		mov ax, originalControl
+		or ax, 0C00h
+		mov truncateControl, ax
+		fldcw truncateControl
+		fistp result
+		fldcw originalControl
+	}
+	return result;
 }
 //---------------------------------------------------------------------
 //
@@ -1795,24 +1811,9 @@ void __stdcall Start3DMode()
 	CQASSERT(prevExceptionHandler==0);
 	prevExceptionHandler = SetUnhandledExceptionFilter(cqExceptionHandler);
 
-	// Open a Win32 trace file in %TEMP% (absolute path, no working-dir dependency)
-	// before CQBATCH->Startup() so we can tell if it crashes inside.
-	{
-		char _sd2path[MAX_PATH];
-		GetTempPathA(MAX_PATH, _sd2path);
-		lstrcatA(_sd2path, "cq_startup2.txt");
-		HANDLE _sd2pre = CreateFileA(_sd2path, GENERIC_WRITE, FILE_SHARE_READ,
-		                             NULL, CREATE_ALWAYS, FILE_FLAG_WRITE_THROUGH, NULL);
-		auto _wr2 = [&](const char* s){ if(_sd2pre!=INVALID_HANDLE_VALUE){DWORD _d;WriteFile(_sd2pre,s,lstrlenA(s),&_d,NULL);} };
-		_wr2("before CQBATCH->Startup\r\n");
-
-		_SD_LOG("step E4: CQBATCH->Startup\n");
-		CQBATCH->Startup();
-		_SD_LOG("step E4 done\n");
-
-		_wr2("after CQBATCH->Startup\r\n");
-		if(_sd2pre!=INVALID_HANDLE_VALUE) CloseHandle(_sd2pre);
-	}
+	_SD_LOG("step E4: CQBATCH->Startup\n");
+	CQBATCH->Startup();
+	_SD_LOG("step E4 done\n");
 	/* Leave _sd_f open — fclose triggers _CrtCheckMemory which crashes on
 	 * COMHeap blocks in Debug builds. The OS reclaims it at process exit. */
 #undef _SD_LOG
@@ -2021,12 +2022,12 @@ void __stdcall Shutdown3DMode()
 
 	TEXLIB->free_library(true);			// release everything!
 
+	EVENTSYS->Send(CQE_END3DMODE, (void*)false);
+
 	if (TMANAGER)
 		TMANAGER->Flush();
 
 	SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
-
-	EVENTSYS->Send(CQE_END3DMODE, (void*)false);
 }
 //---------------------------------------------------------------------
 //

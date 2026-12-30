@@ -969,7 +969,7 @@ bool Minelayer::initMinelayer (const MINELAYER_INIT & data)
 
 	bHasHardpoint = (FindHardpoint(data.pData->mineReleaseHardpoint,mineReleaseIndex,hardpointinfo,instanceIndex) != 0);
 
-	animSetArch = data.animArchetype;
+	animSetArch = GetObjectScriptSet(data);
 	if (data.pData->drop_anim[0])
 		animReleaseIndex = ANIM->create_script_inst(animSetArch, instanceIndex, data.pData->drop_anim);
 	else

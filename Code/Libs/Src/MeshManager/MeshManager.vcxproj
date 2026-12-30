@@ -83,9 +83,9 @@
       <DataExecutionPrevention />
       <TargetMachine>MachineX86</TargetMachine>
     </Link>
-    <PostBuildEvent>
-      <Command>xcopy /Y "..\..\ExplicitDLL\$(OutDir)MeshManager.dll" "D:\Games\GOG\Conquest Frontier Wars\DLL\"
-xcopy /Y "..\..\ExplicitDLL\$(OutDir)MeshManager.pdb" "D:\Games\GOG\Conquest Frontier Wars\DLL\"</Command>
+    <PostBuildEvent Condition="'$(ConquestEnableDeploy)'!='false'">
+      <Command>xcopy /Y "..\..\ExplicitDLL\$(OutDir)MeshManager.dll" "$(ConquestDebugDeployDir)\DLL\"
+xcopy /Y "..\..\ExplicitDLL\$(OutDir)MeshManager.pdb" "$(ConquestDebugDeployDir)\DLL\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">

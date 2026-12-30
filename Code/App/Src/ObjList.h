@@ -165,10 +165,6 @@ virtual U32 __stdcall GetShipsToRender (void) = 0;
 
 virtual void __stdcall IncrementShipsToRender (void) = 0;
 
-virtual bool __stdcall CreateProjectile() = 0;
-
-virtual void __stdcall ReleaseProjectile() = 0;
-
 virtual void __stdcall DEBUG_IncLightCount (void);
 
 virtual void __stdcall DEBUG_DecLightCount (void);

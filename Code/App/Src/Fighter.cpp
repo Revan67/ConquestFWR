@@ -551,7 +551,7 @@ void Fighter::TestVisible (const USER_DEFAULTS & defaults, const U32 currentSyst
 			if (CAMERA->PointToScreen(transform.translation, &screenX, &screenY, 0) != BEHIND_CAMERA)
 			{
 				PANE * pane = CAMERA->GetPane();
-				const int offset = REAL2IDEALX(100);		// enough room for trail
+				const int offset = CQFLAGS.b3DEnabled ? 64000 / (S32)SCREENRESX : 100;		// enough room for trail
 				
 				if (screenX+offset >= pane->x0 && screenX-offset <= pane->x1 &&
 					screenY+offset >= pane->y0 && screenY-offset <= pane->y1)
@@ -1866,22 +1866,15 @@ bool Fighter::updateWeapon (void)
 
 			if(bVisible || target.Ptr()->bVisible)
 			{
-				if(OBJLIST->CreateProjectile())
-				{
-		 			IBaseObject * obj;
-		 			VOLPTR(IWeapon) bolt;
+				IBaseObject * obj;
+				VOLPTR(IWeapon) bolt;
 
-					obj = ARCHLIST->CreateInstance(pWeaponType);
-					if (obj)
-					{
-						OBJLIST->AddObject(obj);
-						if ((bolt = obj) != 0)
-							bolt->InitWeapon(this, firing, target.Ptr(), (bAlwaysHit)?IWF_ALWAYS_HIT:IWF_ALWAYS_MISS, &targetPos);
-					}
-					else
-					{
-						OBJLIST->ReleaseProjectile();
-					}
+				obj = ARCHLIST->CreateInstance(pWeaponType);
+				if (obj)
+				{
+					OBJLIST->AddObject(obj);
+					if ((bolt = obj) != 0)
+						bolt->InitWeapon(this, firing, target.Ptr(), (bAlwaysHit)?IWF_ALWAYS_HIT:IWF_ALWAYS_MISS, &targetPos);
 				}
 			}
 			refireTime = refirePeriod;

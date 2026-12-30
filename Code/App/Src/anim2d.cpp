@@ -254,15 +254,6 @@ const AnimFrame* AnimInstance::retrieve_current_frame ()
 		{
 			result = archetype->frames + frame;//+ inst->archetype->start_frame[inst->animID];
 		}
-		else
-		{
-			if (loop)
-			{
-				frame = frame % archetype->frame_cnt;
-				result = archetype->frames + frame;// + inst->archetype->start_frame[inst->animID];
-			}
-		}
-		
 	}
 
 	return result;
@@ -370,17 +361,59 @@ void AnimInstance::retrieve_frame_ext (const AnimFrame **frame1,const AnimFrame 
 
 void AnimInstance::Randomize()
 {
-	rate = archetype->capture_rate - (SINGLE)(rand()*4)/RAND_MAX;
+	// Retail 00403D50 stores the rate but uses its unrounded value for duration.
+	static const SINGLE inverseRandMax = 1.0f / RAND_MAX;
+	static const SINGLE radiansPerDraw = (2*PI) / RAND_MAX;
+	static const double percent = 0.01;
+	const int rateDraw = rand() * 4;
+	const SINGLE capture = archetype->capture_rate;
+	const SINGLE initialDelay = archetype->delay;
+	const __int64 frames = archetype->frame_cnt;
+	SINGLE newRate, duration;
+	__asm
+	{
+		fild rateDraw
+		fmul inverseRandMax
+		fsubr capture
+		fst newRate
+		fld initialDelay
+		fild frames
+		fdiv st(0), st(2)
+		fadd st(0), st(1)
+		fstp duration
+		fstp st(0)
+		fstp st(0)
+	}
+	rate = newRate;
+	delay = initialDelay;
+	totalAnimTime = duration;
 
-	delay = archetype->delay;
-	totalAnimTime = archetype->frame_cnt/rate+delay;
+	const int timeDraw = rand() % 100;
+	SINGLE startTime;
+	__asm
+	{
+		fild timeDraw
+		fmul duration
+		fmul percent
+		fstp startTime
+	}
+	t = startTime;
 
-	t = rand()%100 * (totalAnimTime)*0.01;
-
-	SINGLE angle = 2*PI*rand()/RAND_MAX;
-
-	cosA = cos(angle);
-	sinA = sin(angle);
+	// Both trigonometric operations consume the same unrounded angle.
+	const int rotationDraw = rand();
+	SINGLE cosine, sine;
+	__asm
+	{
+		fild rotationDraw
+		fmul radiansPerDraw
+		fld st(0)
+		fcos
+		fstp cosine
+		fsin
+		fstp sine
+	}
+	cosA = cosine;
+	sinA = sine;
 }
 
 /*void Anim2D::SetRate(ANIM_INDEX index,SINGLE rate)

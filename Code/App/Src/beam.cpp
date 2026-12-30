@@ -43,6 +43,7 @@
 #include <Matrix.h>
 #include <IHardpoint.h>
 #include <stdlib.h>
+#include "BeamSweep.h"
 #include <FileSys.h>
 #include <ICamera.h>
 #include <Collision.h>
@@ -148,7 +149,6 @@ Beam::Beam (void)
 //
 Beam::~Beam (void)
 {
-	OBJLIST->ReleaseProjectile();
 	textureID = 0;
 	if (hSound)
 		SFXMANAGER->CloseHandle(hSound);
@@ -392,9 +392,7 @@ void Beam::InitWeapon (IBaseObject * _owner, const class TRANSFORM & orientation
 
 	SetVisibilityFlags(visFlags);
 
-	target1 = Vector(((rand()%1000)/500.0)*data->maxSweepDist-data->maxSweepDist,
-							((rand()%1000)/500.0)*data->maxSweepDist-data->maxSweepDist,
-							((rand()%1000)/500.0)*data->maxSweepDist-data->maxSweepDist);
+	target1 = RandomBeamSweep(data->maxSweepDist);
 
 	target2 = goal+target1;
 	target1 = goal-target1;

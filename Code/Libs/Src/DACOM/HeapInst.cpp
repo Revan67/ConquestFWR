@@ -340,10 +340,6 @@ GENRESULT HeapInstance::initHeap (DAHEAPDESC *lpDesc)
 	pEnding->dwSize = 1;		// mark as the last block in the heap
 	pEnding->pUpper = pStart;
 
-	// initialize all memory to -1
-
-	memset(pStart+1, -1, pStart->dwSize - sizeof(FREE_BLOCK));
-
 	return GR_OK;
 }
 //--------------------------------------------------------------------------//

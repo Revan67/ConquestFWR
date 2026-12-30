@@ -348,7 +348,7 @@ struct _NO_VTABLE Platform : public 	ObjectEffectTarget
 
 	virtual bool IsRootSupply()
 	{
-		return (mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS || mObjClass == M_LOCUS);
+		return (mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS);
 	}
 
 	virtual bool IsTempSupply()
@@ -478,11 +478,53 @@ struct _NO_VTABLE Platform : public 	ObjectEffectTarget
 #define CASTSAVELOADPROC(x) castSaveLoadProc(SaveLoadProc2(x))
 #endif
 
+	void renderRoots (bool shadow)
+	{
+		if (!rootChild)
+			return;
+
+		if (rootChild->fgi && rootChild->faceGroupCnt)
+		{
+			rootChild->fgi[0].a = shadow ? 128 : 255;
+			if (buildPlanetID)
+			{
+				IBaseObject * obj = OBJLIST->FindObject(buildPlanetID);
+				OBJPTR<IPlanet> planet;
+				if (obj && obj->QueryInterface(IPlanetID, planet) && planet->IsMouseOver())
+					rootChild->fgi[0].a = 80;
+			}
+		}
+		if (shadow)
+			AlphaStackRender(&rootChild, 1);
+		else
+			TreeRender(&rootChild, 1);
+	}
+
 	//void FRAME_init (const INITINFO & initStruct)
 	void FRAME_init (const InitStruct & _initStruct)
 	{
 		const BASEPLATINIT * initStruct = (const BASEPLATINIT *) (&_initStruct);
 		ObjectFrame<IBaseObject,BASE_PLATFORM_SAVELOAD,BASEPLATINIT>::FRAME_init(*initStruct);
+
+		// Retail detaches the Mantis roots after the extent tree is built.
+		if (instanceIndex != INVALID_INSTANCE_INDEX && mesh_info)
+		{
+			const INSTANCE_INDEX roots = FindChild("roots", instanceIndex);
+			if (roots != INVALID_INSTANCE_INDEX)
+			{
+				ENGINE->destroy_joint(instanceIndex, roots);
+				ENGINE->update_instance(instanceIndex, 0, 0);
+				mesh_info->DetachChild(roots, &rootChildMeshInfo);
+
+				MeshInfo * parts[MAX_CHILDS];
+				const U32 count = rootChildMeshInfo->ListChildren(parts);
+				rootChild = parts[0];
+				// Platform destroys the detached instance before releasing the tree.
+				for (U32 i = 0; i < count; ++i)
+					parts[i]->bOwnsInstance = false;
+				mc.numChildren = mesh_info->ListChildren(mc.mi);
+			}
+		}
 
 		initExtension(*initStruct);
 	}
@@ -1816,23 +1858,7 @@ void Platform<SaveStruct,InitStruct>::Render (void)
 			if (!bSpecialRender)
 			{
 				AlphaStackRender(meshShadowMI,shadowChildren);
-				if (rootChild)
-				{
-					rootChild[0].fgi[0].a = 128;
-					if (buildPlanetID)
-					{
-						IBaseObject * obj = OBJLIST->FindObject(buildPlanetID);
-							OBJPTR<IPlanet> planet;
-						
-						if (obj && obj->QueryInterface(IPlanetID, planet))
-						{
-								if (planet->IsMouseOver())
-								rootChild[0].fgi[0].a = 80;
-						}
-					}
-
-					AlphaStackRender(&rootChild,1);
-				}
+				renderRoots(true);
 			}
 			if(shadowBuildEffect)
 				shadowBuildEffect->Render();
@@ -1871,6 +1897,7 @@ void Platform<SaveStruct,InitStruct>::Render (void)
 					ENGINE->render_instance(MAINCAM, instanceIndex,0,LODPERCENT,0,0);
 				else if(instanceMesh)
 					instanceMesh->Render();
+				renderRoots(false);
 			}
 			if(bNoAutoTarget)
 			{
@@ -1909,6 +1936,7 @@ void Platform<SaveStruct,InitStruct>::Render (void)
 						ENGINE->render_instance(MAINCAM, instanceIndex,0,LODPERCENT,0,0);
 					else if(instanceMesh)
 						instanceMesh->Render();
+					renderRoots(false);
 				}
 				
 				
@@ -1947,7 +1975,7 @@ void Platform<SaveStruct,InitStruct>::SetReady(bool _bReady)
 			>
 		>::SetReady(_bReady);
 
-	if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS || mObjClass == M_LOCUS)
+	if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS)
 	{
 		SECTOR->ComputeSupplyForAllPlayers();
 	}
@@ -2281,7 +2309,7 @@ void Platform<SaveStruct,InitStruct>::DrawHighlighted (void)
 				TBARLENGTH = 20 + (((hullMax - 100)*80) / (1000-100));
 			}
 		}
-		TBARLENGTH = IDEAL2REALX(TBARLENGTH);
+		TBARLENGTH = CQFLAGS.b3DEnabled ? TBARLENGTH * (S32)SCREENRESX / 640 : TBARLENGTH;
 
 		// want the bar length to match up with a little rectangle square
 		if (TBARLENGTH%5)
@@ -3004,7 +3032,8 @@ void Platform<SaveStruct,InitStruct>::initPlatform (const InitStruct & data)
 
 	if (objData->ambient_animation[0])
 	{
-		ambientAnimIndex = ANIM->create_script_inst(data.animArchetype, instanceIndex, objData->ambient_animation);
+		const SCRIPT_SET_ARCH animArch = GetObjectScriptSet(data);
+		ambientAnimIndex = ANIM->create_script_inst(animArch, instanceIndex, objData->ambient_animation);
 		ANIM->script_start(ambientAnimIndex, Animation::LOOP, Animation::BEGIN);
 	}
 	bSetCommandPoints = false;

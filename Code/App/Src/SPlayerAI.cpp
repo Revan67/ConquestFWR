@@ -3396,7 +3396,11 @@ NETGRIDVECTOR SPlayerAI::ChooseFreeBuildSite(PARCHETYPE pArchetype, U32 dwFabID,
 			diffx *= 1.0 / ((DOUBLE)((rand() & 3) + 2));
 			diffy *= 1.0 / ((DOUBLE)((rand() & 3) + 2));
 
-			temp.init((DOUBLE)(final.getIntX() + (rand() & 7) - 4 + ((int)diffx)), (DOUBLE)(final.getIntY() + (rand() & 7) - 4 + ((int)diffy)));
+			// Retail draws the Y jitter before the X jitter.
+			const int jitterY = (rand() & 7) - 4;
+			const int jitterX = (rand() & 7) - 4;
+			temp.init((DOUBLE)(final.getIntX() + jitterX + (int)diffx),
+				(DOUBLE)(final.getIntY() + jitterY + (int)diffy));
 			final.init(temp, bestSys);
 
 			COMPTR<ITerrainMap> map;

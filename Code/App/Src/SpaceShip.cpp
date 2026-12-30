@@ -1025,9 +1025,6 @@ void SpaceShip<SaveStruct,InitStruct>::QuickLoad (const char *szSaveLoadType, co
 
 	transform.rotate_about_j(qload.yaw);
 	U32 newPartID = MGlobals::CreateNewPartID(MGlobals::GetPlayerFromPartID(qload.dwMissionID));
-	BASE_SPACESHIP_DATA	* data  = (BASE_SPACESHIP_DATA	*) ARCHLIST->GetArchetypeData(pArchetype);
-	if (data->objClass == OC_SPACESHIP && data->type == SSC_FLAGSHIP)
-		newPartID |= ADMIRAL_MASK;
 
 	MGlobals::InitMissionData(this, newPartID);
 	partName = szInstanceName;
@@ -1342,7 +1339,7 @@ void SpaceShip<SaveStruct,InitStruct>::initSpaceShip (const InitStruct & data)
 	// initialization, and retaining it would also rotate ship physics out of plane.
 	if (data.pData->ambient_animation[0])
 	{
-		ambientAnimIndex = ANIM->create_script_inst(data.animArchetype, instanceIndex, data.pData->ambient_animation);
+		ambientAnimIndex = ANIM->create_script_inst(GetObjectScriptSet(data), instanceIndex, data.pData->ambient_animation);
 		ANIM->script_start(ambientAnimIndex, Animation::LOOP, Animation::BEGIN);
 	}
 }
@@ -1460,7 +1457,7 @@ void SpaceShip<SaveStruct,InitStruct>::DrawFleetMoniker (bool bAllShips)
 				TBARLENGTH = 20 + (((hullPointsMax - 100)*80) / (1000-100));
 			}
 		}
-		TBARLENGTH = IDEAL2REALX(TBARLENGTH);
+		TBARLENGTH = CQFLAGS.b3DEnabled ? TBARLENGTH * (S32)SCREENRESX / 640 : TBARLENGTH;
 
 		Vector point;
 		point.x = 0;

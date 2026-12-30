@@ -45,6 +45,10 @@
 #include "ObjMap.h"
 #endif
 
+#ifndef IUNBORNMESHLIST_H
+#include "IUnbornMeshList.h"
+#endif
+
 #ifndef DSPACESHIP_H
 #include <DSpaceship.h>
 #endif
@@ -103,6 +107,8 @@ struct _NO_VTABLE ObjectExtent : public Base, IWeaponTarget, IExplosionOwner, IE
 		mesh_info = _mesh_info;
 		if (_mesh_info)
 			mc.numChildren = mesh_info->ListChildren(mc.mi);
+		else
+			mc.numChildren = 0;
 	}
 
 
@@ -125,7 +131,7 @@ struct _NO_VTABLE ObjectExtent : public Base, IWeaponTarget, IExplosionOwner, IE
 			if (objMapNode)
 				objMapNode->flags |= OM_MIMIC;
 //			mc->mi[0]->GetBoundingBox(box);
-			ComputeCorners(box, instanceIndex);
+			ComputeCorners(box, UNBORNMANAGER->GetMeshChain(transform, aliasArchetypeID)->mi[0]->instanceIndex);
 		}
 		else
 		{
@@ -149,7 +155,7 @@ struct _NO_VTABLE ObjectExtent : public Base, IWeaponTarget, IExplosionOwner, IE
 	{
 		if (bEnableMimic && (aliasArchetypeID != -1))
 		{
-			ComputeCorners(box, instanceIndex);
+			ComputeCorners(box, UNBORNMANAGER->GetMeshChain(transform, aliasArchetypeID)->mi[0]->instanceIndex);
 		}
 		else
 			ComputeCorners(box, instanceIndex);

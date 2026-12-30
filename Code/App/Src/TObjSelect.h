@@ -365,7 +365,7 @@ void ObjectSelection< Base >::DrawHighlighted (void)
 				TBARLENGTH = 20 + (((hullMax - 100)*80) / (1000-100));
 			}
 		}
-		TBARLENGTH = IDEAL2REALX(TBARLENGTH);
+		TBARLENGTH = CQFLAGS.b3DEnabled ? TBARLENGTH * (S32)SCREENRESX / 640 : TBARLENGTH;
 
 		// want the bar length to match up with a little rectangle square
 		if (TBARLENGTH%5)

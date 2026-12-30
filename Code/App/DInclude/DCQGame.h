@@ -169,14 +169,14 @@ namespace CQGAMETYPES
 	struct OPTIONS
 	{
 		U32 version;
-		// All int so VS2022 packs into one storage unit matching VS6 layout.
+		// Use 32-bit bitfields to preserve the single packed options word.
 		// Enum values with negatives (GAMETYPE, MONEY, etc.) need signed int for correct comparisons.
 		int gameType:3;
 		int gameSpeed:5;	// need enough bits for -16 to 15
-		int regenOn:1;
-		int spectatorsOn:1;
-		int lockDiplomacyOn:1;
-		int numSystems:5;
+		unsigned int regenOn:1;
+		unsigned int spectatorsOn:1;
+		unsigned int lockDiplomacyOn:1;
+		unsigned int numSystems:5;
 		int money:2;
 		int mapType:2;
 		int templateType:2;

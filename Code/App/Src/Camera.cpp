@@ -61,7 +61,6 @@
 //--------------------------------------------------------------------------//
 //--------------------------------------------------------------------------//
 static char szRegKey[] = "Camera";
-static FILE *s_camLog = NULL;
 //--------------------------------------------------------------------------//
 //--------------------------------------------------------------------------//
 
@@ -433,11 +432,37 @@ SINGLE Camera::GetHorizontalFOV (void) const
 BOOL32 Camera::SetHorizontalFOV (SINGLE fx, BOOL32 update)
 {
 	set_Horizontal_FOV(fx);
+	// Retail Trim +38 uses the owned pane, even when ppane is a reference.
+	const int width = pane.x1 - pane.x0 + 1;
+	const int height = pane.y1 - pane.y0 + 1;
+	const float halfWidth = half_plane_w;
+	const float centerY = y_screen_center;
+	static const double degrees = 180.0 / 3.14159265358979323846f;
+	float ratio, halfHeight, verticalAngle, projection;
 
-//	float _aspect = float(SCREEN_WIDTH) / float(SCREEN_HEIGHT);  //we don't know why
-	float _aspect = float(pane.x1 + 1 - pane.x0) / float(pane.y1 + 1 - pane.y0);	// width / height
-
-	set_Horizontal_to_vertical_aspect(_aspect);
+	// 10008C47 keeps both the ratio and the vertical tangent on the x87 stack.
+	__asm
+	{
+		fild width
+		fidiv height
+		fst ratio
+		fdivr halfWidth
+		fst halfHeight
+		fld st(0)
+		fld1
+		fpatan
+		fmul degrees
+		fstp verticalAngle
+		fdivr centerY
+		fchs
+		fstp projection
+	}
+	aspect = ratio;
+	half_plane_h = halfHeight;
+	fovy = verticalAngle;
+	v_norm.set(0.0f, 1.0f, half_plane_h);
+	v_norm.normalize();
+	vpc = projection;
 
 	if (update)
 		UpdateViewer();
@@ -741,9 +766,7 @@ BOOL32 Camera::SetOrientation (SINGLE _pitch, SINGLE _roll, SINGLE _yaw, BOOL32 
 		current.y = (1*(ppane->y1 - ppane->y0 + 1) / 2) + ppane->y0;
 		current.z = 0;
 
-		if (s_camLog) { fprintf(s_camLog, "  SetOrientation: calling ScreenToPoint\n"); fflush(s_camLog); }
 		ScreenToPoint(current.x, current.y, 0, 1);
-		if (s_camLog) { fprintf(s_camLog, "  ScreenToPoint done\n"); fflush(s_camLog); }
 
 		data.lookAt = current;
 
@@ -767,14 +790,10 @@ BOOL32 Camera::SetOrientation (SINGLE _pitch, SINGLE _roll, SINGLE _yaw, BOOL32 
 			SINGLE xBound, yMid, disc;
 			RECT rect;
 			SINGLE d;
-			if (s_camLog) { fprintf(s_camLog, "  SetOrientation: calling GetSystemRect\n"); fflush(s_camLog); }
 			SECTOR->GetSystemRect(SECTOR->GetCurrentSystem(),&rect);
-			if (s_camLog) { fprintf(s_camLog, "  GetSystemRect done rect=[%ld,%ld,%ld,%ld]\n", rect.left, rect.top, rect.right, rect.bottom); fflush(s_camLog); }
 			diff.zero();
 
-			if (s_camLog) { fprintf(s_camLog, "  SetOrientation: calling PaneToPoints\n"); fflush(s_camLog); }
 			PaneToPoints(p0, p1, p2, p3);
-			if (s_camLog) { fprintf(s_camLog, "  PaneToPoints done\n"); fflush(s_camLog); }
 
 			if ((d = p0.y - rect.top - HALFGRID) > 0)
 			{
@@ -821,9 +840,7 @@ BOOL32 Camera::SetOrientation (SINGLE _pitch, SINGLE _roll, SINGLE _yaw, BOOL32 
 
 	if (update)
 	{
-		if (s_camLog) { fprintf(s_camLog, "  SetOrientation: calling UpdateViewer\n"); fflush(s_camLog); }
 		UpdateViewer();
-		if (s_camLog) { fprintf(s_camLog, "  UpdateViewer done\n"); fflush(s_camLog); }
 	}
 
 	return 1;
@@ -866,8 +883,6 @@ class Vector Camera::GetRotatedPosition (void) const
 //
 BOOL32 Camera::MoveForward (SINGLE distance, BOOL32 update)
 {
-	if (!s_camLog) s_camLog = fopen("E:\\Games\\GOG\\Conquest Frontier Wars\\debug\\camera_zoom_diag.txt", "w");
-	if (s_camLog) { fprintf(s_camLog, "MoveForward enter: dist=%.1f update=%d\n", distance, update); fflush(s_camLog); }
 
 	Vector newpos;
 
@@ -880,13 +895,10 @@ BOOL32 Camera::MoveForward (SINGLE distance, BOOL32 update)
 	Vector k;
 
 	WM->GetCursorPos(x, y);
-	if (s_camLog) { fprintf(s_camLog, "  GetCursorPos: x=%d y=%d pane=[%d,%d,%d,%d]\n", x, y, pane.x0, pane.y0, pane.x1, pane.y1); fflush(s_camLog); }
 
 	if (x>=pane.x0 && x<=pane.x1 && y>=pane.y0 && y<=pane.y1)	// if cursor with camera pane
 	{
-		if (s_camLog) { fprintf(s_camLog, "  calling screen_to_point\n"); fflush(s_camLog); }
 		screen_to_point(k, x, y);
-		if (s_camLog) { fprintf(s_camLog, "  screen_to_point done: k=(%.1f,%.1f,%.1f)\n", k.x, k.y, k.z); fflush(s_camLog); }
 		//k is screen position at znear
 		k *= (distance/znear);
 	}
@@ -894,7 +906,6 @@ BOOL32 Camera::MoveForward (SINGLE distance, BOOL32 update)
 	{
 		k = -transform.get_k();
 		k *= distance;
-		if (s_camLog) { fprintf(s_camLog, "  cursor outside pane, k=(%.1f,%.1f,%.1f)\n", k.x, k.y, k.z); fflush(s_camLog); }
 	}
 #endif
 
@@ -907,7 +918,6 @@ BOOL32 Camera::MoveForward (SINGLE distance, BOOL32 update)
 		}
 		else
 		{
-			if (s_camLog) { fprintf(s_camLog, "  early return: past maxZ\n"); fflush(s_camLog); }
 			return 0;
 		}
 	}
@@ -921,7 +931,6 @@ BOOL32 Camera::MoveForward (SINGLE distance, BOOL32 update)
 		}
 		else
 		{
-			if (s_camLog) { fprintf(s_camLog, "  early return: past minZ\n"); fflush(s_camLog); }
 			return 0;
 		}
 	}
@@ -931,9 +940,7 @@ BOOL32 Camera::MoveForward (SINGLE distance, BOOL32 update)
 	cam2World.set_position(inverseWorldROT.rotate_translate(newpos));	// save pos in rotated coordinates
 	data.toggleZoomZ = 0;
 
-	if (s_camLog) { fprintf(s_camLog, "  calling SetOrientation pitch=%.1f roll=%.1f yaw=%.1f\n", pitch, roll, yaw); fflush(s_camLog); }
 	BOOL32 result = SetOrientation(pitch, roll, yaw, update);
-	if (s_camLog) { fprintf(s_camLog, "  SetOrientation returned %d\n", result); fflush(s_camLog); }
 	return result;
 }
 //--------------------------------------------------------------------------//
@@ -1082,10 +1089,8 @@ GENRESULT Camera::Notify (U32 message, void *param)
 		break;
 
 	case WM_MOUSEWHEEL:
-		if (s_camLog) { fprintf(s_camLog, "Camera::Notify WM_MOUSEWHEEL bHasFocus=%d bGameActive=%d\n", bHasFocus, CQFLAGS.bGameActive); fflush(s_camLog); }
 		if (bHasFocus && CQFLAGS.bGameActive)
 			onMouseWheel(short(HIWORD(msg->wParam)));
-		if (s_camLog) { fprintf(s_camLog, "Camera::Notify WM_MOUSEWHEEL done\n"); fflush(s_camLog); }
 		break;
 
 	case CQE_UPDATE:
@@ -1663,10 +1668,6 @@ GENRESULT Camera::SetPerspective ()
 
 			
 		// to guard against NAN floats
-		if( !ppane->x0 && !ppane->x1 )
-		{
-			ppane->x1 = SCREENRESX - 1;
-		}
 		if( !ppane->y0 && !ppane->y1 )
 		{
 			ppane->y1 = SCREENRESY - interface_bar_height - 1;

@@ -443,8 +443,8 @@ void DSStream::Blit (void)
 	{
 		destRect.left = posX;
 		destRect.top = posY;
-		destRect.right = destRect.left + IDEAL2REALX(srcRect.right-srcRect.left);
-		destRect.bottom = destRect.top + IDEAL2REALY(srcRect.bottom-srcRect.top);
+		destRect.right = destRect.left + (CQFLAGS.b3DEnabled ? (srcRect.right-srcRect.left) * (S32)SCREENRESX / 640 : srcRect.right-srcRect.left);
+		destRect.bottom = destRect.top + (CQFLAGS.b3DEnabled ? (srcRect.bottom-srcRect.top) * (S32)SCREENRESY / 480 : srcRect.bottom-srcRect.top);
 	}
 
 	if (CQFLAGS.bFullScreenMovie)		// are we using the front buffer!?
@@ -773,7 +773,7 @@ struct _dsstreamer : GlobalComponent , IDAComponent
 	{
 		if (CQFLAGS.bDShowLog)
 		{
-			hLogFile = CreateFile("debug/DShowlog.txt", GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+			hLogFile = CreateFile("DShowlog.txt", GENERIC_READ|GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
 				FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, NULL);
 		}
 	}

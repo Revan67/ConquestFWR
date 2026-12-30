@@ -109,6 +109,7 @@ struct DACOM_NO_VTABLE CMenu_Research : public IEventCallback, IHotControlEvent
 				if(obj && part.isValid() && (lastObjType == part->mObjClass) && (obj->objClass == OC_PLATFORM) && ((part->mObjClass == M_PROPLAB) || 
 					(part->mObjClass == M_AWSLAB) || 
 					(part->mObjClass == M_BALLISTICS) || 
+					(part->mObjClass == M_OUTPOST) ||
 					(part->mObjClass == M_ADVHULL) || (part->mObjClass == M_HANGER)|| 
 					(part->mObjClass == M_DISPLAB) ||
 					(part->mObjClass == M_LRSENSOR)  || (part->mObjClass == M_BUNKER)  || 
@@ -119,10 +120,7 @@ struct DACOM_NO_VTABLE CMenu_Research : public IEventCallback, IHotControlEvent
 					(part->mObjClass == M_HYBRIDCENTER) || (part->mObjClass == M_PLASMASPLITTER)||
 					(part->mObjClass == M_HELIONVEIL)||
 					(part->mObjClass == M_ANVIL) || (part->mObjClass == M_XENOCHAMBER)||
-					(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK) || 
-					(part->mObjClass == M_HATCHERY) || (part->mObjClass == M_COCHLEA_DISH) ||
-					(part->mObjClass == M_CLAW_OF_VYRIE) || (part->mObjClass == M_EYE_OF_VYRIE) || 
-					(part->mObjClass == M_HAMMER_OF_VYRIE)))
+					(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK)))
 				{
 					OBJPTR<IBuildQueue> fab;
 					obj->QueryInterface(IBuildQueueID,fab);
@@ -266,6 +264,7 @@ GENRESULT CMenu_Research::Notify (U32 message, void *param)
 					if((obj->objClass == OC_PLATFORM) && ((part->mObjClass == M_PROPLAB) || 
 						(part->mObjClass == M_AWSLAB) || 
 						(part->mObjClass == M_BALLISTICS) || 
+						(part->mObjClass == M_OUTPOST) ||
 						(part->mObjClass == M_ADVHULL) || (part->mObjClass == M_HANGER)|| 
 						(part->mObjClass == M_DISPLAB) ||
 						(part->mObjClass == M_LRSENSOR) || (part->mObjClass == M_BUNKER)  || 
@@ -276,10 +275,7 @@ GENRESULT CMenu_Research::Notify (U32 message, void *param)
 						(part->mObjClass == M_HYBRIDCENTER) || (part->mObjClass == M_PLASMASPLITTER)||
 						(part->mObjClass == M_HELIONVEIL)||
 						(part->mObjClass == M_ANVIL) || (part->mObjClass == M_XENOCHAMBER)||
-						(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK) || 
-						(part->mObjClass == M_HATCHERY) || (part->mObjClass == M_COCHLEA_DISH) ||
-						(part->mObjClass == M_CLAW_OF_VYRIE) || (part->mObjClass == M_EYE_OF_VYRIE) || 
-						(part->mObjClass == M_HAMMER_OF_VYRIE)))
+						(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK)))
 					{
 						USR_PACKET<USRBUILD> packet;
 						packet.cmd = USRBUILD::REMOVE;
@@ -311,6 +307,7 @@ void CMenu_Research::handleHotkey (S32 hotkey)
 				if((lastObjType == part->mObjClass) && (obj->objClass == OC_PLATFORM) && ((part->mObjClass == M_PROPLAB) || 
 					(part->mObjClass == M_AWSLAB) || 
 					(part->mObjClass == M_BALLISTICS)|| 
+					(part->mObjClass == M_OUTPOST) ||
 					(part->mObjClass == M_ADVHULL) || (part->mObjClass == M_HANGER)|| 
 					(part->mObjClass == M_DISPLAB) ||
 					(part->mObjClass == M_LRSENSOR)  || (part->mObjClass == M_BUNKER)  || 
@@ -321,10 +318,7 @@ void CMenu_Research::handleHotkey (S32 hotkey)
 					(part->mObjClass == M_HYBRIDCENTER) || (part->mObjClass == M_PLASMASPLITTER)||
 					(part->mObjClass == M_HELIONVEIL)||
 					(part->mObjClass == M_ANVIL) || (part->mObjClass == M_XENOCHAMBER)||
-					(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK) || 
-					(part->mObjClass == M_HATCHERY) || (part->mObjClass == M_COCHLEA_DISH) ||
-					(part->mObjClass == M_CLAW_OF_VYRIE) || (part->mObjClass == M_EYE_OF_VYRIE) || 
-					(part->mObjClass == M_HAMMER_OF_VYRIE)))
+					(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK)))
 				{
 					OBJPTR<IBuildQueue> fab;
 					obj->QueryInterface(IBuildQueueID,fab);
@@ -357,6 +351,7 @@ void CMenu_Research::updateQueue ()
 		if(((part->mObjClass == M_PROPLAB) || 
 					(part->mObjClass == M_AWSLAB) || 
 					(part->mObjClass == M_BALLISTICS)|| 
+					(part->mObjClass == M_OUTPOST) ||
 					(part->mObjClass == M_ADVHULL) || (part->mObjClass == M_HANGER)|| 
 					(part->mObjClass == M_DISPLAB) ||
 					(part->mObjClass == M_LRSENSOR)|| (part->mObjClass == M_BUNKER)  || 
@@ -367,10 +362,7 @@ void CMenu_Research::updateQueue ()
 					(part->mObjClass == M_HYBRIDCENTER) || (part->mObjClass == M_PLASMASPLITTER)||
 					(part->mObjClass == M_HELIONVEIL)||
 					(part->mObjClass == M_ANVIL) || (part->mObjClass == M_XENOCHAMBER)||
-					(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK) || 
-					(part->mObjClass == M_HATCHERY) || (part->mObjClass == M_COCHLEA_DISH) ||
-					(part->mObjClass == M_CLAW_OF_VYRIE) || (part->mObjClass == M_EYE_OF_VYRIE) || 
-					(part->mObjClass == M_HAMMER_OF_VYRIE)))
+					(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK)))
 		{
 			OBJPTR<IBuildQueue> fab;
 			obj->QueryInterface(IBuildQueueID,fab);
@@ -433,6 +425,7 @@ void CMenu_Research::onUpdate (U32 dt)
 			if(((part->mObjClass == M_PROPLAB) || 
 					(part->mObjClass == M_AWSLAB) || 
 					(part->mObjClass == M_BALLISTICS)|| 
+					(part->mObjClass == M_OUTPOST) ||
 					(part->mObjClass == M_ADVHULL) || (part->mObjClass == M_HANGER)|| 
 					(part->mObjClass == M_DISPLAB) ||
 					(part->mObjClass == M_LRSENSOR)|| (part->mObjClass == M_BUNKER)  || 
@@ -443,10 +436,7 @@ void CMenu_Research::onUpdate (U32 dt)
 					(part->mObjClass == M_HYBRIDCENTER)|| (part->mObjClass == M_PLASMASPLITTER)||
 					(part->mObjClass == M_HELIONVEIL)||
 					(part->mObjClass == M_ANVIL) || (part->mObjClass == M_XENOCHAMBER)||
-					(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK) || 
-					(part->mObjClass == M_HATCHERY) || (part->mObjClass == M_COCHLEA_DISH) ||
-					(part->mObjClass == M_CLAW_OF_VYRIE) || (part->mObjClass == M_EYE_OF_VYRIE) || 
-					(part->mObjClass == M_HAMMER_OF_VYRIE) ))
+					(part->mObjClass == M_MUNITIONSANNEX) || (part->mObjClass == M_TURBINEDOCK) ))
 				bKeepIt = true;
 		}
 		if (bKeepIt==false && bPanelOwned) //If I do not and I am owning the panel then deactive myself
@@ -692,6 +682,8 @@ void CMenu_Research::setPanelOwnership (bool bOwn)
 				strcpy(buffer,"awsLab");
 			else if(part->mObjClass == M_BALLISTICS) 
 				strcpy(buffer,"ballistics");
+			else if(part->mObjClass == M_OUTPOST)
+				strcpy(buffer,"outpost");
 			else if(part->mObjClass == M_ADVHULL) 
 				strcpy(buffer,"advHull");
 			else if(part->mObjClass == M_HANGER)

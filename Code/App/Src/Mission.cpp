@@ -1453,12 +1453,14 @@ GENRESULT Mission::Notify (U32 message, void *param)
 		deferredMissionWinners = U32(param);
 		break;
 
+#ifdef _DEMO_
 	case CQE_MISSION_ENDING_SPLASH:
 		deferredMissionEndTime = 500; // end 1/2 second latter
 		deferredMissionWinners = 0;
 		bDeferredMissionEndNonFail = true;
 		memcpy( &CQ_SplashInfo, (SPLASHINFO*)param, sizeof(CQ_SplashInfo) );
 		break;
+#endif
 
 	case CQE_PLAYER_RESIGN:
 		EVENTSYS->Send(CQE_DLG_RESULT, (void *)MISSION_END_RESIGN);			// go back to shell
@@ -2667,8 +2669,7 @@ BOOL32 Mission::Reload (void)
 		DEFAULTS->GetStringFromRegistry(NAME_REG_KEY, buffer, sizeof(buffer));
 		MGlobals::AssignThisPlayer(buffer);
 	}
-//	else if (CQFLAGS.bGameActive)
-else // AAJ - the proper way fix this is to have IsSinglePlayer() report correctly for Non-Mission DLL scripted missions
+	else if (CQFLAGS.bGameActive)
 	{
 		LoadInterface();
 	}

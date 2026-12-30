@@ -829,15 +829,51 @@ GENRESULT COMAPI x86MathEngine::mul(Quaternion & dst, const Quaternion & q1, con
 	return GR_OK;
 }
 
+// Retail rounds the inverse or root only when storing the final single.
+// Keep both iterations and the optional final multiply on the x87 stack.
+static SINGLE providerRoot(SINGLE x, SINGLE seed, bool multiplyByInput)
+{
+	const SINGLE three = 3.0f, half = 0.5f;
+	SINGLE result;
+	__asm {
+		fld seed
+		fmul seed
+		fmul x
+		fsubr three
+		fmul seed
+		fmul half
+		fld st(0)
+		fmul st(0), st(1)
+		fmul x
+		fsubr three
+		fmulp st(1), st(0)
+		fmul half
+		cmp multiplyByInput, 0
+		je storeResult
+		fmul x
+	storeResult:
+		fstp result
+	}
+	return result;
+}
+
 GENRESULT COMAPI x86MathEngine::InvSqrt(SINGLE & dst, const SINGLE x)
 {
-	dst = inv_sqrt_obj.InvSqrt(x);
+	SINGLE seed;
+	if (inv_sqrt_obj.getProviderInvSqrtSeed(x, seed))
+		dst = providerRoot(x, seed, false);
+	else
+		dst = inv_sqrt_obj.InvSqrt(x);
 	return GR_OK;
 }
 
 GENRESULT COMAPI x86MathEngine::Sqrt(SINGLE & dst, const SINGLE x)
 {
-	dst = x * inv_sqrt_obj.InvSqrt(x);
+	SINGLE seed;
+	if (inv_sqrt_obj.getProviderInvSqrtSeed(x, seed))
+		dst = providerRoot(x, seed, true);
+	else
+		dst = x * inv_sqrt_obj.InvSqrt(x);
 	return GR_OK;
 }
 

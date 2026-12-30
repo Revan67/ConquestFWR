@@ -531,7 +531,7 @@ void BuildShip::TestVisible (const USER_DEFAULTS & defaults, const U32 currentSy
 		if (CAMERA->PointToScreen(transform.translation, &screenX, &screenY, 0) != BEHIND_CAMERA)
 		{
 			PANE * pane = CAMERA->GetPane();
-			const int offset = REAL2IDEALX(100);		// enough room for trail
+			const int offset = CQFLAGS.b3DEnabled ? 64000 / (S32)SCREENRESX : 100;		// enough room for trail
 			
 			if (screenX+offset >= pane->x0 && screenX-offset <= pane->x1 &&
 				screenY+offset >= pane->y0 && screenY-offset <= pane->y1)

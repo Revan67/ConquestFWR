@@ -2765,11 +2765,11 @@ bool MapMatrix::AStarPath (const GRIDVECTOR &src, const GRIDVECTOR &dst, GRIDVEC
 			SINGLE newcost;
 			if (node->currentCell == srcCell)
 			{
-				newcost = node->g + GetCellCostIgnoreImpassible(i)/2.0f + GetCellCost(newnode->currentCell, i)/2.0f;
+				newcost = (GetCellCostIgnoreImpassible(i) + GetCellCost(newnode->currentCell, i)) * 0.5f + node->g;
 			}
 			else
 			{
-				newcost = node->g + GetCellCost(node->currentCell, i)/2.0f + GetCellCost(newnode->currentCell, i)/2.0f;
+				newcost = (GetCellCost(node->currentCell, i) + GetCellCost(newnode->currentCell, i)) * 0.5f + node->g;
 			}
 
 			// if we have infinity, then we don't want to include it now do we?

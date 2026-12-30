@@ -92,6 +92,38 @@ struct _NO_VTABLE ObjectControl : public Base, DYNAMICS_DATA
 		bPositionValid = true;
 	}
 
+	// The near-goal steering calls accumulate in x87 in different orders.
+	bool setWaypointPosition (const Vector & relPosition, bool continuing, SINGLE finalVelocity)
+	{
+		targetPos = transform.translation;
+		targetPos += relPosition;
+		bPositionValid = true;
+
+		const SINGLE first = continuing ? relPosition.z : relPosition.x;
+		const SINGLE middle = relPosition.y;
+		const SINGLE last = continuing ? relPosition.x : relPosition.z;
+		SINGLE squared;
+		__asm {
+			fld first
+			fmul first
+			fld middle
+			fmul middle
+			faddp st(1), st(0)
+			fld last
+			fmul last
+			faddp st(1), st(0)
+			fstp squared
+		}
+
+		const bool result = (::Sqrt(squared) < 50);
+		if (continuing)
+		{
+			finalVelMag = finalVelocity;
+			bFinalVelocityValid = true;
+		}
+		return result;
+	}
+
 	bool setPosition (const Vector & relPosition)
 	{
 		targetPos = transform.translation;

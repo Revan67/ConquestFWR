@@ -807,9 +807,6 @@ BOOL32 ObjectBuild< Base >::updateBuild (void)
 		}
 		if (objClass == OC_PLATFORM || ((SECTOR->SystemInSupply(systemID,playerID) || bReverseBuild) && (stallType!=IActiveButton::NO_MONEY)))
 		{
-			SINGLE industryBonus = 1.0;
-			if(obj1)
-				industryBonus = obj1->effectFlags.getIndustrialBoost();
 			if (pause)
 			{
 				pause=false;
@@ -830,11 +827,11 @@ BOOL32 ObjectBuild< Base >::updateBuild (void)
 				if(ELAPSED_TIME*REVERSE_SPEED_FACTOR > timeSpent)
 					timeSpent = 0;
 				else
-					timeSpent -= (ELAPSED_TIME*REVERSE_SPEED_FACTOR*industryBonus);
+					timeSpent -= (ELAPSED_TIME*REVERSE_SPEED_FACTOR);
 			}
 			else
 			{
-				timeSpent += (ELAPSED_TIME*industryBonus);
+				timeSpent += ELAPSED_TIME;
 				if(buildTime < timeSpent)
 					timeSpent = buildTime;
 			}

@@ -345,8 +345,8 @@ IBaseObject * HarvestShip::findNearRefinery (void)
 			MPart part(obj);
 			if(((part->mObjClass == M_REFINERY) || (part->mObjClass == M_COLLECTOR) ||
 				(part->mObjClass == M_HEAVYREFINERY) || (part->mObjClass == M_SUPERHEAVYREFINERY)||
-				(part->mObjClass == M_OXIDATOR)|| (part->mObjClass == M_GREATER_COLLECTOR) ||
-				(part->mObjClass == M_COALESCER)) && (part->bReady) && (obj->GetSystemID() <= MAX_SYSTEMS) &&
+				(part->mObjClass == M_OXIDATOR)|| (part->mObjClass == M_GREATER_COLLECTOR)) &&
+				(part->bReady) && (obj->GetSystemID() <= MAX_SYSTEMS) &&
 				(obj->GetSystemID()))
 			{
 				if(closest)
@@ -587,7 +587,7 @@ void HarvestShip::DrawHighlighted()
 			TBARLENGTH = 20 + (((hullMax - 100)*80) / (1000-100));
 		}
 	}
-	TBARLENGTH = IDEAL2REALX(TBARLENGTH);
+	TBARLENGTH = CQFLAGS.b3DEnabled ? TBARLENGTH * (S32)SCREENRESX / 640 : TBARLENGTH;
 
 	// want the bar length to match up with a little rectangle square
 	if (TBARLENGTH%5)
@@ -1065,8 +1065,7 @@ void HarvestShip::BeginHarvest(IBaseObject * victim, U32 agentID, bool autoSelec
 		}
 		else if((victim->objClass == OC_PLATFORM) && ((MPart(victim)->mObjClass == M_REFINERY) || (MPart(victim)->mObjClass == M_COLLECTOR)||
 				(MPart(victim)->mObjClass == M_HEAVYREFINERY) || (MPart(victim)->mObjClass == M_SUPERHEAVYREFINERY) ||
-				(MPart(victim)->mObjClass == M_GREATER_COLLECTOR)|| (MPart(victim)->mObjClass == M_OXIDATOR) ||
-				(MPart(victim)->mObjClass == M_COALESCER)))
+				(MPart(victim)->mObjClass == M_GREATER_COLLECTOR)|| (MPart(victim)->mObjClass == M_OXIDATOR)))
 		{
 			bDockingWithGas = false;
 			victim->QueryInterface(IBaseObjectID, pTargetObject, playerID);
@@ -2767,7 +2766,7 @@ BOOL32 HarvestShip::updateHarvest ()
 					pTargetObject->QueryInterface(IPlatformID,plat);
 
 					mode = HAR_DOCKING_REFINERY;
-				}	
+				}
 			}
 		}
 		else

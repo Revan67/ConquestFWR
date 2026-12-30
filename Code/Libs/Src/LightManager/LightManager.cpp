@@ -35,7 +35,7 @@ static	ISQRT	inv_sqrt;
 //
 // Compile switches
 //
-#define USE_FAST_INVSQRT 1
+#define USE_FAST_INVSQRT 0
 #define USE_TABLE_INVSQRT 0
 #define USE_ASM_FAST_INVSQRT 1
 
@@ -98,7 +98,17 @@ inline float INV_SQRT (float val)
 #endif
 
 #if (!USE_FAST_INVSQRT && !USE_TABLE_INVSQRT)
-	return 1.0 / sqrt(val);
+	// Retail LightManager 100027E2 computes the reciprocal before rounding.
+	static const double one = 1.0;
+	float inverse;
+	__asm
+	{
+		fld val
+		fsqrt
+		fdivr one
+		fstp inverse
+	}
+	return inverse;
 #endif
 
 #if USE_FAST_INVSQRT
@@ -1181,15 +1191,7 @@ void LightManager::light_vertices (LightRGB * rgb, const Vector * vertices, cons
 //
 void LightManager::light_vertices_U8( LightRGB_U8 * rgb, const Vector * vertices, const Vector * normals,int n, const Transform * world_to_object, ClampFlags clamp)
 {
-	LightRGB_U8	*color	=rgb;
 	int			i, l;
-
-	for(i=0;i < n;i++, color++)
-	{
-		color->r	=ambient.r;
-		color->g	=ambient.g;
-		color->b	=ambient.b;
-	}
 
 	// Store off the position and direction of each light in object space before entering the inner lighting loop
 	{
@@ -1242,14 +1244,15 @@ void LightManager::light_vertices_U8( LightRGB_U8 * rgb, const Vector * vertices
 
 	for(i=0;i < n;i++, dst++, N++, p++)
 	{
-		BOOL32	ValidLight;
+		S32 red = ambient.r;
+		S32 green = ambient.g;
+		S32 blue = ambient.b;
 		ManagedLight ** light_ptr = active_light_map;
-		for (l = ValidLight = 0; l < max_lights; l++, light_ptr++)
+		for (l = 0; l < max_lights; l++, light_ptr++)
 		{
 			ManagedLight * light = *light_ptr;
 			if (light)
 			{
-				ValidLight	=TRUE;
 				if(light->flags & LIGHT_INFINITE)
 				{
 					SINGLE dot = dot_product(light->dir_in_object_space, *N);
@@ -1257,12 +1260,9 @@ void LightManager::light_vertices_U8( LightRGB_U8 * rgb, const Vector * vertices
 					{
 						SINGLE	atten	=-dot;
 						S32		atten2	=S32(atten*1024); //rmarr (avoiding ftol)
-						S32 lightColor = (light->color.r * atten2)>>10;
-						dst->r	= __min(dst->r+lightColor,255);
-						lightColor = (light->color.g * atten2)>>10;
-						dst->g	=__min(dst->g+lightColor,255);
-						lightColor = (light->color.b * atten2)>>10;
-						dst->b	=__min(dst->b+lightColor,255);
+						red += (light->color.r * atten2) >> 10;
+						green += (light->color.g * atten2) >> 10;
+						blue += (light->color.b * atten2) >> 10;
 					}
 				}
 				else
@@ -1318,18 +1318,36 @@ void LightManager::light_vertices_U8( LightRGB_U8 * rgb, const Vector * vertices
 							if (net_attenuation >= MIN_ATTENUATION)
 							{
 								S32 atten2 = S32(net_attenuation*1024); //rmarr (avoiding ftol)
-								S32 lightColor = (light->color.r * atten2)>>10;
-								dst->r = __min(dst->r+lightColor,255);
-								lightColor = (light->color.g * atten2)>>10;
-								dst->g = __min(dst->g+lightColor,255);;
-								lightColor = (light->color.b * atten2)>>10;
-								dst->b = __min(dst->b+lightColor,255);;
+								red += (light->color.r * atten2) >> 10;
+								green += (light->color.g * atten2) >> 10;
+								blue += (light->color.b * atten2) >> 10;
 							}
 						}
 					}
 				}
+
+				if (clamp == CF_INTENSITY)
+				{
+					const S32 peak = __max(red, __max(green, blue));
+					if (peak > 255)
+					{
+						red = red * 255 / peak;
+						green = green * 255 / peak;
+						blue = blue * 255 / peak;
+					}
+				}
+				else if (clamp == CF_COLOR)
+				{
+					red = __min(red, 255);
+					green = __min(green, 255);
+					blue = __min(blue, 255);
+				}
 			}
 		}
+
+		dst->r = static_cast<U8>(red);
+		dst->g = static_cast<U8>(green);
+		dst->b = static_cast<U8>(blue);
 	}
 }
 //--------------------------------------------------------------------------//

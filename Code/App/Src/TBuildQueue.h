@@ -193,7 +193,12 @@ void TBuildQueue< Base >::FailSound(M_RESOURCE_TYPE resType)
 template <class Base>
 void TBuildQueue< Base >::initBuildQueue (const BQINITINFO & _data)
 {
-	maxQueueSize = __max(_data.pData->maxQueueSize,FAB_MAX_QUEUE_SIZE);
+	// Retail flagships have no authored construction queue. Retain the physical
+	// storage bound for the inherited bookkeeping without reading a CQ2 field.
+	if (GetArchetypeRecordSize(_data.pArchetype, _data.pData) == sizeof(*_data.pData))
+		maxQueueSize = __max(_data.pData->maxQueueSize,FAB_MAX_QUEUE_SIZE);
+	else
+		maxQueueSize = FAB_MAX_QUEUE_SIZE;
 }
 
 //---------------------------------------------------------------------------

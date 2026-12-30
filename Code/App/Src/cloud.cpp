@@ -494,14 +494,18 @@ struct NebulaArchetype : DefaultArchetype<BT_NEBULA_DATA>
 	unsigned int mapTex;
 
 	IEffectHandle * cloudEffect;
+	PARCHETYPE blastArchetype;
 
 	NebulaArchetype (void)
 	{
 		cloudEffect = NULL;
+		blastArchetype = NULL;
 	}
 
 	~NebulaArchetype (void)
 	{
+		if (blastArchetype)
+			ARCHLIST->Release(blastArchetype, OBJREFNAME);
 		if(cloudEffect)
 		{
 			EFFECTPLAYER->ReleaseEffect(cloudEffect);
@@ -2610,6 +2614,11 @@ BOOL32 Nebula::Init(HANDLE hArchetype)
 
 	hAmbientSound = SFXMANAGER->Open(data->ambientSFX);
 
+	neb.amb_r = data->amb_r;
+	neb.amb_g = data->amb_g;
+	neb.amb_b = data->amb_b;
+	neb.alpha = data->alpha;
+	neb.top_layer_alpha_scale = data->top_layer_alpha_scale;
 	nebType = data->nebType;
 
 	mapTex = nArch->mapTex;
@@ -3013,6 +3022,8 @@ void Nebula::MapTerrainRender ()
 	{
 		if(mapTex != -1)
 			SYSMAP->DrawIcon(gvec[i],GRIDSIZE,mapTex);	
+		else
+			SYSMAP->DrawSquare(gvec[i],GRIDSIZE,RGB(nArch->pData->amb_r,nArch->pData->amb_g,nArch->pData->amb_b));
 	}
 }
 //---------------------------------------------------------------------------
@@ -4341,10 +4352,16 @@ HANDLE FieldManager::CreateArchetype(const char *szArchname, OBJCLASS objClass, 
 
 			if(nArch->pData->nebType == NEB_HELIOUS)
 			{
+				pHeliousBlast = nArch->blastArchetype = ARCHLIST->LoadArchetype("BLAST!!HeliousNeb");
+				if (nArch->blastArchetype)
+					ARCHLIST->AddRef(nArch->blastArchetype, OBJREFNAME);
 			}
 
 			if(nArch->pData->nebType == NEB_HYADES)
 			{
+				pHadesBlast = nArch->blastArchetype = ARCHLIST->LoadArchetype("BLAST!!HadesNeb");
+				if (nArch->blastArchetype)
+					ARCHLIST->AddRef(nArch->blastArchetype, OBJREFNAME);
 			}
 			NEBTEXTUREUSED += (TEXMEMORYUSED-lastTexMem);
 			break;

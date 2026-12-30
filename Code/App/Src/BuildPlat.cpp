@@ -1432,7 +1432,7 @@ void BuildPlat::ParkYourself (const TRANSFORM & _transform, U32 planetID, U32 sl
 	buildSlot = slotID;
 	rallyPoint.init(GetGridPosition(),systemID);
 
-	if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS || mObjClass == M_LOCUS)
+	if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS)
 	{
 		SECTOR->ComputeSupplyForAllPlayers();
 	}
@@ -1600,7 +1600,7 @@ BOOL32 BuildPlat::updateBuild (void)
 		{
 			if(SECTOR->SystemInSupply(systemID,playerID))
 			{
-				buidTimeSpent += ELAPSED_TIME*effectFlags.getResearchBoost();
+				buidTimeSpent += ELAPSED_TIME;
 
 				if(buidTimeSpent >= workTime)
 				{
@@ -1823,10 +1823,7 @@ BOOL32 BuildPlat::updateBuild (void)
 		{
 			if(SECTOR->SystemInSupply(systemID,playerID))
 			{
-				if(bResearching)
-					buidTimeSpent += ELAPSED_TIME*effectFlags.getResearchBoost();
-				else
-					buidTimeSpent += ELAPSED_TIME;
+				buidTimeSpent += ELAPSED_TIME;
 			}
 		}
 	}

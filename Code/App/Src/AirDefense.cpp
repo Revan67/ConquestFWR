@@ -54,6 +54,7 @@ struct AirDefenseArchetype
 	const struct BT_PROJECTILE_DATA * pBoltData;
 	BT_AIR_DEFENSE * pData;
 	S32 realRefirePeriod;
+	S32 slowRefirePeriod;
 
 	INSTANCE_INDEX	flashTextureID;
 
@@ -120,9 +121,25 @@ struct _NO_VTABLE AirDefense : IBaseObject, ILauncher, AIRDEFENSE_SAVELOAD
 
 	virtual void PhysicalUpdate(SINGLE dt)
 	{
-		flashCounter += dt;
-		if(flashCounter > 2*archetype->pData->flashFrequency)
-			flashCounter -= 2*archetype->pData->flashFrequency;
+		// 00403390 compares and wraps the unrounded timer once.
+		SINGLE * const counter = &flashCounter;
+		const SINGLE frequency = archetype->pData->flashFrequency;
+		__asm
+		{
+			mov edx, counter
+			fld frequency
+			fadd st(0), st(0)
+			fld dt
+			fadd dword ptr [edx]
+			fcom st(1)
+			fnstsw ax
+			test ah, 41h
+			jne storeCounter
+			fsub st(0), st(1)
+		storeCounter:
+			fstp dword ptr [edx]
+			fstp st(0)
+		}
 	}
 
 	virtual void Render (void);
@@ -316,7 +333,7 @@ BOOL32 AirDefense::Update (void)
 			if (getSighting(hardpointTransform, target.Ptr(), &pos, &bAlwaysHit))
 			{
 				if (owner->UseSupplies(archetype->pData->supplyCost) == 0)
-					refireTime = archetype->realRefirePeriod;
+					refireTime = archetype->slowRefirePeriod;
 					
 				if (refireTime > 0)
 				{
@@ -353,22 +370,15 @@ BOOL32 AirDefense::Update (void)
 					//do the visual
 					if(bVisible || target.Ptr()->bVisible)
 					{
-						if(OBJLIST->CreateProjectile())
+						IBaseObject * obj = ARCHLIST->CreateInstance(archetype->pBoltType);
+						if (obj)
 						{
-							IBaseObject * obj = ARCHLIST->CreateInstance(archetype->pBoltType);
-							if (obj)
-							{
-								OBJPTR<IWeapon> bolt;
+							OBJPTR<IWeapon> bolt;
 
-								OBJLIST->AddObject(obj);
-								if (obj->QueryInterface(IWeaponID,bolt) != 0)
-								{
-									bolt->InitWeapon(owner.Ptr(), hardpointTransform, target.Ptr(), (bAlwaysHit)?IWF_ALWAYS_HIT:IWF_ALWAYS_MISS);
-								}
-							}
-							else
+							OBJLIST->AddObject(obj);
+							if (obj->QueryInterface(IWeaponID,bolt) != 0)
 							{
-								OBJLIST->ReleaseProjectile();
+								bolt->InitWeapon(owner.Ptr(), hardpointTransform, target.Ptr(), (bAlwaysHit)?IWF_ALWAYS_HIT:IWF_ALWAYS_MISS);
 							}
 						}
 					}
@@ -789,6 +799,7 @@ HANDLE AirDefenseFactory::CreateArchetype (const char *szArchname, OBJCLASS objC
 			result->pBoltData =	(BT_PROJECTILE_DATA *) ARCHLIST->GetArchetypeData(result->pBoltType);
 			result->pData = data;
 			result->realRefirePeriod = F2LONG(data->refirePeriod*REALTIME_FRAMERATE);
+			result->slowRefirePeriod = F2LONG(data->slowRefirePeriod*REALTIME_FRAMERATE);
 			if (data->flashTextureName[0])
 			{
 				result->flashTextureID = TMANAGER->CreateTextureFromFile(data->flashTextureName, TEXTURESDIR, DA::TGA,PF_4CC_DAA4);

@@ -309,7 +309,6 @@ void Bolt::InitWeapon (IBaseObject * owner, const class TRANSFORM & orientation,
 //
 Bolt::~Bolt (void)
 {
-	OBJLIST->ReleaseProjectile();
 	if (hSound)
 		SFXMANAGER->CloseHandle(hSound);
 	if(trail != 0)
@@ -504,7 +503,6 @@ struct _NO_VTABLE Missile : public ObjectRender<ObjectPhysics<ObjectTransform<Ob
 
 	~Missile (void) 
 	{
-		OBJLIST->ReleaseProjectile();
 		if (hSound)
 			SFXMANAGER->CloseHandle(hSound);
 		if(trail != 0)
@@ -749,7 +747,7 @@ void Missile::InitWeapon (IBaseObject * owner, const class TRANSFORM & orientati
 	transform.rotate_about_j(yaw);
   	ang_base = transform.get_i();
 
-	pitch = __max((10*MUL_DEG_TO_RAD), pitch);
+	pitch = __max(0.174532935f, pitch); // Retail missile launch floor in radians.
 	transform.rotate_about_i(pitch);
 
 	transform.set_position(initialPos);

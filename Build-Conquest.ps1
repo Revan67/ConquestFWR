@@ -150,6 +150,16 @@ function Get-BuildInputFingerprint {
     }
 }
 
+# The engine projects are built separately from Conquest.sln. Their Debug
+# post-build events need the same destination and opt-out as the application.
+$debugDeployArguments = @()
+if ($Configuration -eq 'Debug') {
+    $debugDeployArguments += "/p:ConquestDebugDeployDir=$DeployDirectory"
+    if ($NoDeploy) {
+        $debugDeployArguments += '/p:ConquestEnableDeploy=false'
+    }
+}
+
 function Invoke-Rebuild([string]$Project, [string]$BuildConfiguration) {
     $projectArguments = @(
         $Project,
@@ -163,7 +173,7 @@ function Invoke-Rebuild([string]$Project, [string]$BuildConfiguration) {
         '/p:BuildProjectReferences=false',
         '/v:minimal'
     )
-    & $msbuild @projectArguments
+    & $msbuild @projectArguments @debugDeployArguments
     if ($LASTEXITCODE -ne 0) {
         throw "Build failed for $Project with exit code $LASTEXITCODE."
     }
@@ -241,13 +251,6 @@ $arguments = @(
     '/v:minimal'
 )
 
-if ($Configuration -eq 'Debug') {
-    $arguments += "/p:ConquestDebugDeployDir=$DeployDirectory"
-    if ($NoDeploy) {
-        $arguments += '/p:ConquestEnableDeploy=false'
-    }
-}
-
 Write-Host "Building engine modules: $engineConfiguration | Win32"
 Write-Host "MSBuild: $msbuild"
 if ($NoDeploy) {
@@ -267,7 +270,7 @@ foreach ($engineProject in $engineProjects) {
 }
 
 Write-Host "Building Conquest: $Configuration | Win32"
-& $msbuild @arguments
+& $msbuild @arguments @debugDeployArguments
 $buildExit = $LASTEXITCODE
 if ($buildExit -ne 0) {
     throw "MSBuild failed with exit code $buildExit."

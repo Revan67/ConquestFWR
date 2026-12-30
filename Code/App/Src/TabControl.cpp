@@ -219,8 +219,6 @@ void TabControl::InitTab (const TABCONTROL_DATA & data, BaseHotRect * _parent, I
 {
 	CQASSERT(data.numTabs && "Need to set the data for a Tab Control, must have a non zero tab");
 	if (!loader) {
-		FILE* _f = fopen("debug/inittab_debug.txt", "a");
-		if (_f) { fprintf(_f, "InitTab: null loader, numTabs=%d\n", data.numTabs); fclose(_f); }
 		return;
 	}
 	if (parent == 0)
@@ -260,11 +258,6 @@ void TabControl::InitTab (const TABCONTROL_DATA & data, BaseHotRect * _parent, I
 	screenRect.right = rcParent.right + IDEAL2REALX(data.xpos + controlWidth);
 	screenRect.top = rcParent.top + IDEAL2REALY(data.ypos);
 	screenRect.bottom = rcParent.bottom + IDEAL2REALY(data.ypos + controlHeight);
-
-	{
-		FILE* _f = fopen("debug/inittab_debug.txt", "a");
-		if (_f) { fprintf(_f, "InitTab: numTabs=%d baseImage=%u bTabsLoaded=%d\n", data.numTabs, (unsigned)baseImage, (int)bTabsLoaded); fclose(_f); }
-	}
 
 	bool tabsComplete = true;
 	for (int i = 0; i < data.numTabs; i++)
@@ -308,11 +301,6 @@ void TabControl::InitTab (const TABCONTROL_DATA & data, BaseHotRect * _parent, I
 
 	if (tabsComplete)
 		nTabs = data.numTabs;
-
-	{
-		FILE* _f = fopen("debug/inittab_debug.txt", "a");
-		if (_f) { fprintf(_f, "InitTab done: nTabs=%d tabsComplete=%d\n", nTabs, (int)tabsComplete); fclose(_f); }
-	}
 
 	if (nTabs > 0)
 		onLeftHotbutton(iSelected + TABS_ID_START);

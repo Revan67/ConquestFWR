@@ -139,7 +139,10 @@ inline void add_instance_random_impulse( INSTANCE_INDEX inst_index, Transform &T
 	SINGLE mag = impulse.magnitude();
 	if( mag == 0.0 ) {
 		//this may be lame, but it's crash safe
-		impulse.set( 50.0, rand()%100, rand()%100 );
+		// Retail 004BD8E7 draws Z and Y before the sign.
+		const int impulseZ = rand()%100;
+		const int impulseY = rand()%100;
+		impulse.set(50.0, impulseY, impulseZ);
 		if (rand()%2)
 			impulse *= -1;
 		mag = impulse.magnitude();
@@ -531,7 +534,11 @@ static S32 bustOffChildren( MeshChain *src_mc, const Vector &icm, SINGLE strengt
 				//tweak force
 				S32 tweak = rand()%10-5;
 				
-				Vector vel(1+rand()%99,rand()%100,rand()%100);
+				// Retail 004BDC8B reserves the third draw for the nonzero X component.
+				const int velZ = rand()%100;
+				const int velY = rand()%100;
+				const int velX = 1+rand()%99;
+				Vector vel(velX, velY, velZ);
 				vel.normalize();
 				SINGLE mag = impulse.magnitude();
 				if (mag != 0.0)

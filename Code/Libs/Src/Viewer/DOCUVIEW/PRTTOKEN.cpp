@@ -29,8 +29,7 @@ char *delprnt[] = { "  ", " ,", " ;", " :", " (", " )", " [", " ]",
                            "..", " {", " }", " \\", 0} ;
 char *resprnt[] = { " ", "struct", "class", "public", "private", "protected",
                          "typedef", "signed", "unsigned", "enum", "const",
-						 "union", "namespace", "__readonly", "__hexview", 
-						 "__spellcheck", "__filename", "__color", 0 };
+						 "union", "namespace", "__readonly", "__hexview", 0 };
 
 
 

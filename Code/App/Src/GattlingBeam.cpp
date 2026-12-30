@@ -43,6 +43,7 @@
 #include <Matrix.h>
 #include <IHardpoint.h>
 #include <stdlib.h>
+#include "BeamSweep.h"
 #include <FileSys.h>
 #include <ICamera.h>
 #include <Collision.h>
@@ -148,7 +149,6 @@ GattlingBeam::GattlingBeam (void)
 //
 GattlingBeam::~GattlingBeam (void)
 {
-	OBJLIST->ReleaseProjectile();
 	textureID = 0;
 }
 
@@ -178,9 +178,7 @@ void GattlingBeam::PhysicalUpdate (SINGLE dt)
 		Vector end = realDir;
 		end = start+end.normalize()*range;
 		SINGLE wobble = data->maxSweepDist/4;
-		end += Vector(((rand()%1000)/500.0)*wobble-wobble,
-							((rand()%1000)/500.0)*wobble-wobble,
-							((rand()%1000)/500.0)*wobble-wobble);
+		end = RandomBeamSweep(wobble, end);
 
 
 		if (target!=0 && lastTime > 0 && owner)
@@ -342,9 +340,7 @@ void GattlingBeam::InitWeapon (IBaseObject * _owner, const class TRANSFORM & ori
 
 	SetVisibilityFlags(visFlags);
 
-	target1 = Vector(((rand()%1000)/500.0)*data->maxSweepDist-data->maxSweepDist,
-							((rand()%1000)/500.0)*data->maxSweepDist-data->maxSweepDist,
-							((rand()%1000)/500.0)*data->maxSweepDist-data->maxSweepDist);
+	target1 = RandomBeamSweep(data->maxSweepDist);
 
 	target2 = goal+target1;
 	target1 = goal-target1;

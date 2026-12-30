@@ -124,7 +124,6 @@ BEGIN
         MENUITEM "Load System Kit",             IDH_LOAD_SYS_KIT
         MENUITEM "Turn on all tech",            IDM_ALL_TECH
         MENUITEM "Fix Command Points",          IDM_FIX_CP
-        MENUITEM "Material Manager",            ID_EDITOR_MATERIALMANAGER
     END
 END
 
@@ -1096,7 +1095,7 @@ END
 STRINGTABLE 
 BEGIN
     IDS_BEGIN_FONTS         "Font section, format= facename, pixel height, weight, charSet"
-    IDS_STATUSBAR_FONT      "Arial Narrow, 10, 400"
+    IDS_STATUSBAR_FONT      "Arial Narrow, 11, 700"
     IDS_DEFAULTLISTBOX_FONT "Arial, 16, 700"
     IDS_HINTBOX_FONT        "Arial, 9, 400"
     IDS_TOOLTIP_FONT        "MS Sans Serif, 12"

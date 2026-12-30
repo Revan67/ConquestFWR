@@ -1342,13 +1342,8 @@ void SysMap::drawFullScreenMap ()
 			int maxWidth = (GRIDSIZE*TGRID_SIZE)*SCREEN_WIDTH/scrt_size;
 			drawSystemScaled(s,pos.x,pos.y,maxWidth);
 
-			drawCompass(s,pos.x,pos.y,IDEAL2REALX(width)*1.2,IDEAL2REALY(width)*1.2);
-			
 			if (s == currentSysID)
 			{
-				//can't draw a compass?
-				//drawCompass();
-				
 				// draw the viewable area of the sector
 				Vector pp[4];
 				S32 padding = 0;//((GRIDSIZE*TGRID_SIZE)-(sysRect.right-sysRect.left))/2;
@@ -1549,16 +1544,10 @@ void SysMap::DrawWaypoint(Vector worldPos, U32 frameMod)
 
 	if(waypointAnim)
 	{
-		//BATCH->set_state(RPR_BATCH,TRUE);
-		BATCH->set_state(RPR_BATCH,FALSE);
+		BATCH->set_state(RPR_BATCH,TRUE);
 		U32 frameNum = ((waypointFrame/3)+frameMod)%waypointArch->frame_cnt;
 		AnimFrame *frame = &waypointArch->frames[frameNum];
 		SetupDiffuseBlend(frame->texture,TRUE);
-
-		BATCH->set_texture_stage_state( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-		BATCH->set_texture_stage_state( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-		BATCH->set_texture_stage_state( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
-		BATCH->set_texture_stage_state( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
 		
 
 		BATCH->set_render_state(D3DRS_ALPHABLENDENABLE,TRUE);
@@ -1597,11 +1586,6 @@ void SysMap::DrawMissionAnim(Vector worldPos, U32 frameMod)
 		AnimFrame *frame = &missionArch->frames[frameNum];
 		SetupDiffuseBlend(frame->texture,TRUE);
 
-		BATCH->set_texture_stage_state( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1 );
-		BATCH->set_texture_stage_state( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-		BATCH->set_texture_stage_state( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
-		BATCH->set_texture_stage_state( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
-
 		BATCH->set_render_state(D3DRS_ALPHABLENDENABLE,TRUE);
 		BATCH->set_render_state(D3DRS_SRCBLEND,D3DBLEND_ONE);
 		BATCH->set_render_state(D3DRS_DESTBLEND,D3DBLEND_ONE);
@@ -1612,8 +1596,8 @@ void SysMap::DrawMissionAnim(Vector worldPos, U32 frameMod)
 		Vector pos = trans2->rotate_translate(worldPos);
 
 		Vector v0,v1,v2,v3;
-		SINGLE sizeX = IDEAL2REALX(8);
-		SINGLE sizeY = IDEAL2REALY(8);
+		SINGLE sizeX = IDEAL2REALX(3);
+		SINGLE sizeY = IDEAL2REALY(3);
 		v0 = pos + Vector(sizeX,sizeY,0);
 		v1 = pos + Vector(-sizeX,sizeY,0);
 		v2 = pos + Vector(-sizeX,-sizeY,0);
@@ -2430,25 +2414,10 @@ void SysMap::drawSystemScaled (int sys,int x,int y,int size)
 //
 void SysMap::drawCompass(int sys,int x,int y,int sizex,int sizey)
 { 
-	return ;//temp removed for new interface
 	if (CQRENDERFLAGS.bSoftwareRenderer)
 		return;
 
-	U32 tex;
-	// transform the points to show the rotation of the camera
-//	CQASSERT(sys == 0);
-		
-	int s = SECTOR->GetCurrentSystem();
-	if(s == sys)
-	{
-		tex = compassTextureID;
-	}
-	else
-	{
-		tex = sysRingTexID;
-		sizex = sizex*1.2;
-		sizey = sizey*1.2;
-	}
+	const U32 tex = compassTextureID;
 
 	BATCH->set_state(RPR_BATCH,false);
 	BATCH->set_render_state(D3DRS_CULLMODE,D3DCULL_NONE);

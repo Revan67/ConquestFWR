@@ -878,7 +878,7 @@ void Gunplat::ParkYourself (const TRANSFORM & _transform, U32 planetID, U32 slot
 	
 	buildPlanetID = planetID;
 	buildSlot = slotID;
-	if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS || mObjClass == M_LOCUS)
+	if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS)
 	{
 		SECTOR->ComputeSupplyForAllPlayers();
 	}
@@ -1033,7 +1033,7 @@ void Gunplat::initLaunchers (void)
 			if ((tmp = ARCHLIST->CreateInstance(ginitData->launchers[i])) != 0)
 			{
 				if (tmp->QueryInterface(ILauncherID, launcher[i], NONSYSVOLATILEPTR))
-					launcher[i]->InitLauncher(this, instanceIndex, ginitData->animArchetype, outerWeaponRange);
+					launcher[i]->InitLauncher(this, instanceIndex, GetObjectScriptSet(*ginitData), outerWeaponRange);
 				else
 				{
 					delete tmp;
@@ -1052,7 +1052,7 @@ void Gunplat::initLaunchers (void)
 		if ((tmp = ARCHLIST->CreateInstance(ginitData->specialLauncher)) != 0)
 		{
 			if (tmp->QueryInterface(ILauncherID, specialLauncher, NONSYSVOLATILEPTR))
-				specialLauncher->InitLauncher(this, instanceIndex, ginitData->animArchetype, outerWeaponRange);
+				specialLauncher->InitLauncher(this, instanceIndex, GetObjectScriptSet(*ginitData), outerWeaponRange);
 			else
 			{
 				delete tmp;
@@ -1401,14 +1401,6 @@ void Gunplat::CastVisibleArea (void)
 void Gunplat::DrawHighlighted (void)
 {
 	Platform<GUNPLAT_SAVELOAD, GUNPLAT_INIT>::DrawHighlighted();
-
-	for (U32 i = 0; i < MAX_GUNPLAT_LAUNCHERS; i++)
-	{
-		if (launcher[i].Ptr())
-		{
-			launcher[i].Ptr()->DrawHighlighted();
-		}
-	}
 }
 //---------------------------------------------------------------------------
 //

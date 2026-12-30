@@ -153,7 +153,6 @@ AnmBolt::AnmBolt (void)
 //
 AnmBolt::~AnmBolt (void)
 {
-	OBJLIST->ReleaseProjectile();
 	if (hSound)
 		SFXMANAGER->CloseHandle(hSound);
 	if(trail != 0)

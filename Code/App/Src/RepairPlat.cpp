@@ -1426,7 +1426,19 @@ BOOL32 RepairPlat::update (void)
 						if(newHullPoints > part->hullPointsMax)
 							newHullPoints = part->hullPointsMax;
 						part->hullPoints = newHullPoints;
-						if((((SINGLE)(newHullPoints-oldHullPoints))/part->hullPointsMax) >= 0.12)
+						// Retail 0051A460 compares the x87 quotient before rounding it to SINGLE.
+						const __int64 repaired = newHullPoints - oldHullPoints;
+						const int maxHull = part->hullPointsMax;
+						static const double damageStep = 0.12;
+						unsigned short repairStatus;
+						__asm
+						{
+							fild repaired
+							fidiv maxHull
+							fcomp damageStep
+							fnstsw repairStatus
+						}
+						if ((repairStatus & 0x0100) == 0)
 						{
 							oldHullPoints = newHullPoints;
 							OBJPTR<IShipDamage> shipDamage;

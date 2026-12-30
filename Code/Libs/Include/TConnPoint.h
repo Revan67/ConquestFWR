@@ -137,24 +137,19 @@ GENRESULT ConnectionPoint< Base,Type >::Advise (IDAComponent *component, U32 *ha
 		pList = pList->pNext;
 	}
 
+	CONNECTION_NODE<Type> *pNode = new CONNECTION_NODE<Type>;
+	if (pNode == 0)
+		return GR_OUT_OF_MEMORY;
+
+	pNode->pNext = 0;
+	pNode->client = client;
 	if (pPrev)
-	{
-		if ((pPrev->pNext = new CONNECTION_NODE<Type>) != 0)
-			pPrev = pPrev->pNext;
-	}
+		pPrev->pNext = pNode;
 	else
-	if ((pPrev = new CONNECTION_NODE<Type>) != 0)
-		pClientList = pPrev;
+		pClientList = pNode;
 
-	if (pPrev)
-	{
-		pPrev->pNext=0;
-		pPrev->client = client;
-		*handle = (U32) pPrev;
-		return GR_OK;
-	}
-
-	return GR_OUT_OF_MEMORY;
+	*handle = (U32) pNode;
+	return GR_OK;
 }
 //--------------------------------------------------------------------------//
 //

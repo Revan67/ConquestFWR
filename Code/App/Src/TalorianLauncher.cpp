@@ -75,7 +75,7 @@ struct _NO_VTABLE TalorianLauncher : IBaseObject, ILauncher, ISaveLoad, TALORIAN
 	OBJPTR<ILaunchOwner> owner;	// person who created us
 	OBJPTR<ITalorianEffect> shield;
 
-	OBJPTR<IPlanet> planetCach;
+	OBJPTR<IPlanet> planetCach;	// Retain layout. Retail queries the platform on each use.
 
 	//----------------------------------
 	//----------------------------------
@@ -223,7 +223,7 @@ struct _NO_VTABLE TalorianLauncher : IBaseObject, ILauncher, ISaveLoad, TALORIAN
 
 	bool checkSupplies();
 
-	IBaseObject * findPlanet();
+	void findPlanet(OBJPTR<IPlanet> & planet);
 };
 
 //---------------------------------------------------------------------------
@@ -299,7 +299,8 @@ BOOL32 TalorianLauncher::Update (void)
 			OBJLIST->AddObject(obj);
 			CQASSERT(shield);
 
-			VOLPTR(IPlanet) planet = findPlanet();
+			OBJPTR<IPlanet> planet;
+			findPlanet(planet);
 			TRANSFORM trans;
 			if(planet)
 				trans = planet.Ptr()->GetTransform();
@@ -313,7 +314,8 @@ BOOL32 TalorianLauncher::Update (void)
 	{
 		if(shield && !shield->IsActive())
 			shield->WarmUp();
-		VOLPTR(IPlanet) planet = findPlanet();
+		OBJPTR<IPlanet> planet;
+		findPlanet(planet);
 		if(planet)
 		{
 			for(U32 i = 0; i < 12; ++i)
@@ -419,47 +421,12 @@ bool TalorianLauncher::checkSupplies()
 }
 //---------------------------------------------------------------------------
 //
-IBaseObject * TalorianLauncher::findPlanet()
+void TalorianLauncher::findPlanet(OBJPTR<IPlanet> & planet)
 {
-	if(planetCach)
-		return planetCach.Ptr();
-	IBaseObject * bestPlanet = NULL;
-	SINGLE bestDist = 0;
-	ObjMapIterator iter(owner.Ptr()->GetSystemID(),owner.Ptr()->GetPosition(),7*GRIDSIZE);
-	while(iter)
-	{
-		if(iter->obj->objClass == OC_PLANETOID)
-		{
-			VOLPTR(IPlanet) testPlanet = iter->obj;
-			if(testPlanet && (!(testPlanet->IsMoon())))
-			{
-				if(bestPlanet)
-				{
-					SINGLE testDist = owner.Ptr()->GetGridPosition()-iter->obj->GetGridPosition();
-					if(testDist < bestDist)
-					{
-						bestPlanet = iter->obj;
-						bestDist = testDist;
-					}
-				}
-				else
-				{
-					bestPlanet = iter->obj;
-					bestDist = owner.Ptr()->GetGridPosition()-iter->obj->GetGridPosition();
-				}
-			}
-		}
-		++iter;
-	}
-	if(bestPlanet)
-	{
-		bestPlanet->QueryInterface(IPlanetID,planetCach,NONSYSVOLATILEPTR);
-	}
-	else
-	{
-		planetCach = NULL;
-	}
-	return bestPlanet;
+	OBJPTR<IPlatform> platform;
+	owner.Ptr()->QueryInterface(IPlatformID,platform,NONSYSVOLATILEPTR);
+	if(platform)
+		OBJLIST->FindObject(platform->GetPlanetID(),NONSYSVOLATILEPTR,planet,IPlanetID);
 }
 //---------------------------------------------------------------------------
 //

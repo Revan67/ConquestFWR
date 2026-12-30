@@ -548,10 +548,31 @@ BOOL32 SupplyShip::updateSupply (void)
 			}
 		}
 
-		supplyTimer += ELAPSED_TIME;
-		if(supplyTimer > RESUPPLY_TIME)
+		// Retail 00556C83 compares and subtracts before rounding the x87 sum.
+		static const double period = RESUPPLY_TIME;
+		const SINGLE elapsed = ELAPSED_TIME;
+		SINGLE * timer = &supplyTimer;
+		unsigned short timerStatus;
+		__asm
 		{
-			supplyTimer -=RESUPPLY_TIME;
+			mov ecx, timer
+			fld elapsed
+			fadd dword ptr [ecx]
+			fcom period
+			fst dword ptr [ecx]
+			fnstsw ax
+			mov timerStatus, ax
+			test ah, 41h
+			jnz storeOnly
+			fsub period
+			fstp dword ptr [ecx]
+			jmp timerDone
+		storeOnly:
+			fstp st(0)
+		timerDone:
+		}
+		if ((timerStatus & 0x4100) == 0)
+		{
 			U32 resupplyAmount = RESUPPLY_TIME*suppliesPerSecond;
 			if(resupplyAmount && supplies && !fieldFlags.suppliesLocked())
 			{

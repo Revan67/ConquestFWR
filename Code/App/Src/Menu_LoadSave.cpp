@@ -448,8 +448,8 @@ void MenuLoadSave::onSelection (const wchar_t *buffer)
 
 	if (bLoad)
 	{
-		BOOL32 bWasEnabled;
-		if ((bWasEnabled = CQFLAGS.b3DEnabled) == 0)
+		const bool wasInGame = GetCurrentInterfaceRes() == IR_IN_GAME_RESOLUTION;
+		if (!wasInGame)
 		{
 			SetVisible(false);
 			ChangeInterfaceRes(IR_IN_GAME_RESOLUTION);
@@ -462,7 +462,7 @@ void MenuLoadSave::onSelection (const wchar_t *buffer)
 			endDialog(1);
 		else
 		{
-			if (bWasEnabled)
+			if (wasInGame)
 				MISSION->New();
 			else
 			{

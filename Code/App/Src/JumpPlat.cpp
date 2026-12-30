@@ -268,7 +268,7 @@ void JumpPlat::SetReady (bool _bReady)
 			jumpgate->QueryInterface(IJumpGateID,gate);
 			gate->Unlock();
 		}
-		if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS || mObjClass == M_LOCUS)
+		if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS)
 		{
 			SECTOR->ComputeSupplyForAllPlayers();
 		}
@@ -284,7 +284,7 @@ void JumpPlat::SetReady (bool _bReady)
 			gate->Lock();
 		}
 
-		if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS || mObjClass == M_LOCUS)
+		if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS)
 		{
 			SECTOR->ComputeSupplyForAllPlayers();
 		}
@@ -413,7 +413,7 @@ void JumpPlat::ParkYourself (IBaseObject * jumpgate)
 		{
 			bLockGate = true;
 			gate->Lock();
-			if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS || mObjClass == M_LOCUS)
+			if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS)
 			{
 				SECTOR->ComputeSupplyForAllPlayers();
 			}

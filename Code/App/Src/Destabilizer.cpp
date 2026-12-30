@@ -422,6 +422,35 @@ void Destabilizer::PhysicalUpdate (SINGLE dt)
 }
 //----------------------------------------------------------------------------------
 //
+// Retail 00455E27, 0045616C and 00458851 give the first draw to Z.
+static Vector RandomDestabilizerSpin (void)
+{
+	const int zDraw = rand() % 10;
+	const int yDraw = rand() % 10;
+	const int xDraw = rand() % 10;
+	static const double zScale = 0.2;
+	static const double zBias = 1.0;
+	static const double scale = 0.1;
+	static const double bias = 0.5;
+	SINGLE x, y, z;
+	__asm
+	{
+		fild zDraw
+		fmul zScale
+		fsub zBias
+		fstp z
+		fild yDraw
+		fmul scale
+		fsub bias
+		fstp y
+		fild xDraw
+		fmul scale
+		fsub bias
+		fstp x
+	}
+	return Vector(x, y, z);
+}
+
 BOOL32 Destabilizer::Update (void)
 {
 	if(numTargets && ((~targetsHeld) & (~(0xFFFFFFFF << numTargets))))
@@ -439,7 +468,7 @@ BOOL32 Destabilizer::Update (void)
 					{
 						ship->DestabilizeShip(dwMissionID);
 						
-						ENGINE->set_angular_velocity(targets[i].Ptr()->GetObjectIndex(),Vector((rand()%10)*0.1-0.5,(rand()%10)*0.1-0.5,(rand()%10)*0.2-1.0));
+						ENGINE->set_angular_velocity(targets[i].Ptr()->GetObjectIndex(),RandomDestabilizerSpin());
 					}
 				}
 			}
@@ -497,7 +526,7 @@ BOOL32 Destabilizer::Update (void)
 				
 					ship->DestabilizeShip(dwMissionID);
 					
-					ENGINE->set_angular_velocity(posibleTargets[i]->GetObjectIndex(),Vector((rand()%10)*0.1-0.5,(rand()%10)*0.1-0.5,(rand()%10)*0.2-1.0));
+					ENGINE->set_angular_velocity(posibleTargets[i]->GetObjectIndex(),RandomDestabilizerSpin());
 					++numTargets;
 				}
 			}
@@ -1365,7 +1394,7 @@ void Destabilizer::putSyncData (void * buffer, U32 bufferSize, bool bLateDeliver
 					VOLPTR(IShipMove) ship=obj;
 					ship->DestabilizeShip(dwMissionID);
 
-					ENGINE->set_angular_velocity(obj->GetObjectIndex(),Vector((rand()%10)*0.1-0.5,(rand()%10)*0.1-0.5,(rand()%10)*0.2-1.0));
+					ENGINE->set_angular_velocity(obj->GetObjectIndex(),RandomDestabilizerSpin());
 					targetsHeld |= (0x01 << (numTargets));
 				}
 				else
