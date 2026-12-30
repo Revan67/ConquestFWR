@@ -964,8 +964,9 @@ void TFabricator< Base >::initFabricator (const FABINITINFO & _data)
 		numDrones = _data.builderInfo[0].numDrones;
 	}
 
-	animIndex = ANIM->create_script_inst(_data.animArchetype, instanceIndex, "Sc_build");
-	loopingAnimIndex = ANIM->create_script_inst(_data.animArchetype, instanceIndex, "Sc_construct");
+	const SCRIPT_SET_ARCH animArch = GetObjectScriptSet(_data);
+	animIndex = ANIM->create_script_inst(animArch, instanceIndex, "Sc_build");
+	loopingAnimIndex = ANIM->create_script_inst(animArch, instanceIndex, "Sc_construct");
 }
 
 //---------------------------------------------------------------------------

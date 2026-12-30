@@ -283,7 +283,7 @@ U32 TManager::CreateTextureFromFile (const char *fileName, IComponentFactory *pa
 {
 	TMNODE * node = textureList.findHashedNode(fileName);
 
-	if (node && !strstr(fileName, "testTest"))
+	if (node)
 	{
 		node->refCount++;
 		return node->textureID;

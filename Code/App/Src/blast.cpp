@@ -152,19 +152,6 @@ struct _NO_VTABLE Blast : public ObjectTransform<ObjectFrame<IBaseObject,struct 
 				pos->obj->PhysicalUpdate(dt);
 				pos = pos->next;
 			}
-			
-
-			if (bVisible && light && light->range && lightTime > 0)
-			{
-				LightRGB color;
-				light->range = lightRange*(lightTime/lightTotalTime);
-				color.r = data->flash.red*(lightTime/lightTotalTime);
-				color.g = data->flash.green*(lightTime/lightTotalTime);
-				color.b = data->flash.blue*(lightTime/lightTotalTime);
-				light->setColor(color.r,color.g,color.b);
-				light->UpdateLight(true);
-				lightTime -= dt;
-			}
 		}
 	}
 
@@ -285,7 +272,7 @@ BOOL32 Blast::Update (void)
 			pos = pos->next;
 		}
 
-		if (!bVisible && light && light->range && lightTime > 0)
+		if (light && light->range && lightTime > 0)
 		{
 			LightRGB color;
 			light->range = lightRange*(lightTime/lightTotalTime);

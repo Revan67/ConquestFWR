@@ -773,7 +773,7 @@ void Synthesis::InitLauncher (IBaseObject * _owner, S32 ownerIndex, S32 animArch
 	VOLPTR(IExtent) extentObj = owner;
 	CQASSERT(extentObj);
 
-//	mc = &extentObj->GetMeshChain();
+	mc = &extentObj->GetMeshChain();
 	float box[6];
 	extentObj.Ptr()->GetObjectBox(box);
 	shipLength = box[BBOX_MAX_Z]-box[BBOX_MIN_Z];

@@ -18,10 +18,6 @@
 #include <string.h>
 #include <stdio.h>
 
-static FILE *g_mc_f = NULL;
-#define MC_LOG(s) do { if(!g_mc_f) g_mc_f=fopen("debug/campaign_diag.txt","w"); if(g_mc_f){fputs((s),g_mc_f);fflush(g_mc_f);} } while(0)
-#define MC_LOGF(fmt,...) do { if(!g_mc_f) g_mc_f=fopen("debug/campaign_diag.txt","w"); if(g_mc_f){fprintf(g_mc_f,(fmt),__VA_ARGS__);fflush(g_mc_f);} } while(0)
-
 #include <DMenu1.h>
 
 #include "IShapeLoader.h"
@@ -222,49 +218,29 @@ void Menu_campaign::init (void)
 	//
 	// create members
 	//
-	MC_LOGF("Menu_campaign::init: background.staticType='%s'\n", data.background.staticType);
-	MC_LOGF("Menu_campaign::init: title.staticType='%s'\n", data.title.staticType);
-	MC_LOGF("Menu_campaign::init: buttonTerran.buttonType='%s'\n", data.buttonTerran.buttonType);
-
 	COMPTR<IDAComponent> pComp;
 	if (GENDATA->CreateInstance(data.background.staticType, pComp) == GR_OK && pComp)
 		pComp->QueryInterface("IStatic", background);
-	else
-		MC_LOGF("Menu_campaign::init: CreateInstance failed for background '%s'\n", data.background.staticType);
 
 	if (GENDATA->CreateInstance(data.title.staticType, pComp) == GR_OK && pComp)
 		pComp->QueryInterface("IStatic", title);
-	else
-		MC_LOGF("Menu_campaign::init: CreateInstance failed for title '%s'\n", data.title.staticType);
 
 	if (GENDATA->CreateInstance(data.staticName.staticType, pComp) == GR_OK && pComp)
 		pComp->QueryInterface("IStatic", staticName);
-	else
-		MC_LOGF("Menu_campaign::init: CreateInstance failed for staticName '%s'\n", data.staticName.staticType);
 
 	if (GENDATA->CreateInstance(data.buttonTerran.buttonType, pComp) == GR_OK && pComp)
 		pComp->QueryInterface("IButton2", buttonTerran);
-	else
-		MC_LOGF("Menu_campaign::init: CreateInstance failed for buttonTerran '%s'\n", data.buttonTerran.buttonType);
 
 	if (GENDATA->CreateInstance(data.buttonMantis.buttonType, pComp) == GR_OK && pComp)
 		pComp->QueryInterface("IButton2", buttonMantis);
-	else
-		MC_LOGF("Menu_campaign::init: CreateInstance failed for buttonMantis '%s'\n", data.buttonMantis.buttonType);
 
 	if (GENDATA->CreateInstance(data.buttonSolarian.buttonType, pComp) == GR_OK && pComp)
 		pComp->QueryInterface("IButton2", buttonSolarian);
-	else
-		MC_LOGF("Menu_campaign::init: CreateInstance failed for buttonSolarian '%s'\n", data.buttonSolarian.buttonType);
 
 	if (GENDATA->CreateInstance(data.buttonBack.buttonType, pComp) == GR_OK && pComp)
 		pComp->QueryInterface("IButton2", buttonBack);
-	else
-		MC_LOGF("Menu_campaign::init: CreateInstance failed for buttonBack '%s'\n", data.buttonBack.buttonType);
 
-	MC_LOG("Menu_campaign::init: calling setStateInfo\n");
 	setStateInfo();
-	MC_LOG("Menu_campaign::init: done\n");
 }
 //--------------------------------------------------------------------------//
 //

@@ -368,6 +368,22 @@ static inline void getVFXPoints2 (VFX_POINT points[2], const TRANSFORM & transfo
 // actual movement code
 //--------------------------------------------------------------------------//
 //
+// Retail keeps the horizontal squared sum in x87 through the square root.
+static SINGLE planarGoalMagnitude (SINGLE horizontalX, SINGLE horizontalY)
+{
+	SINGLE result;
+	__asm {
+		fld horizontalX
+		fmul horizontalX
+		fld horizontalY
+		fmul horizontalY
+		faddp st(1), st(0)
+		fsqrt
+		fstp result
+	}
+	return result;
+}
+
 template <class Base> 
 bool ObjectMove<Base>::doMove (const Vector & goalPos)
 {
@@ -384,7 +400,7 @@ bool ObjectMove<Base>::doMove (const Vector & goalPos)
 	goal -= pos;
 
 	goal.z = 0;
-	const SINGLE goalMag = goal.magnitude();
+	const SINGLE goalMag = planarGoalMagnitude(goal.x, goal.y);
 
 	relYaw = fixAngle(get_angle(goal.x, goal.y) - yaw);
 
@@ -395,10 +411,9 @@ bool ObjectMove<Base>::doMove (const Vector & goalPos)
 
 		relRoll = -roll;
 		goal.z = cruiseDepth - transform.translation.z;
-		if (bContinuing)
-			result = (setPosition(goal, getDynamicsData().maxLinearVelocity) != 0);
-		else
-			result = (setPosition(goal) != 0);
+		const SINGLE finalVelocity = bContinuing ? getDynamicsData().maxLinearVelocity : 0;
+		disableAutoMovement();
+		result = Base::setWaypointPosition(goal, bContinuing, finalVelocity);
 		
 		SINGLE sidleDist = dot_product(goal, transform.get_i());
 		if (fabs(sidleDist) > getDynamicsData().maxLinearVelocity)

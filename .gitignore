@@ -63,7 +63,7 @@ dobuild.bat
 vc143.pdb
 
 # ─── Stray logs from a malformed redirect (literal "C:" in the filename) ─────
-C*UsersJoel*.log
+C*Users*.log
 
 # ─── Time Travel Debugging traces (multi-GB, see project-ttd-workflow) ───────
 *.run
@@ -71,6 +71,30 @@ C*UsersJoel*.log
 
 # Build outputs from the converted script / tool projects (2026-08-28)
 Code/App/Src/Scripts/Build/
+/Build-Manifests/
+
+# Local project records, comparisons and diagnostic tools
+/AGENTS.md
+/PROJECT_BIBLE.md
+/AUDIT*.md
+/HANDOFF*.md
+/RETAIL_TEST_MATRIX.md
+/Code/Libs/ExplicitDLL/REBUILD_LOG.md
+/Evidence/
+/Research/
+/Tools/Verification/
+/Tools/analyze_minidump.py
+/Tools/read_gendata.py
+/Tools/retail_gametypes.h
+/Code/Libs/Include/RenderUsageProbe.h
+*.dmp
+*.pdb
+
+# Separately obtained runtime files and media
+/binkw32.dll
+/Code/Libs/ImplicitDLL/binkw32.dll
+/Code/Libs/ImplicitDLL/debug/binkw32.dll
+/Conquest_Frontier_Wars_Manual.pdf
 Code/App/Src/Scripts/*/Debug/
 Code/App/Src/Scripts/*/Release/
 Code/App/Src/Scripts/*/DataDef.i
@@ -91,6 +115,13 @@ Code/Libs/ExplicitDLL/release/x86Math.dll
 /Tools/ProcDump/
 /Tools/image-inspection/
 /codex-build.log
+**/__pycache__/
+*.pyc
 
 # Rebuilt runtime modules are reproducible through Build-Conquest.ps1.
 Code/Libs/ExplicitDLL/release/*.dll
+# The DACOM project must generate these itself on the first clean build.
+/Code/Libs/Static/debug/DACOM.lib
+/Code/Libs/Static/debug/DACOM.exp
+/Code/Libs/Static/release/DACOM.lib
+/Code/Libs/Static/release/DACOM.exp

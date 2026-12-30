@@ -21,15 +21,15 @@
     EXTERN_C __declspec(selectany) const GUID name = \
         { l, w1, w2, { b1, b2, b3, b4, b5, b6, b7, b8 } }
 DEFINE_GUID(CLSID_DirectPlayLobby,  0x2fe8f810,0xb2a5,0x11d0,0xa7,0x87,0x00,0x00,0xf8,0x03,0xab,0xfc);
-DEFINE_GUID(IID_IDirectPlayLobby3,  0x2db72490,0x652c,0x11d1,0xa7,0xa8,0x00,0x00,0xf8,0x05,0x57,0x8a);
+DEFINE_GUID(IID_IDirectPlayLobby3,  0x2db72490,0x652c,0x11d1,0xa7,0xa8,0x00,0x00,0xf8,0x03,0xab,0xfc);
 #pragma pop_macro("DEFINE_GUID")
 
 // -------------------------------------------------------------------------
 // Constants
 // -------------------------------------------------------------------------
-#define DPLMSG_STANDARD          0x00000001
+#define DPLMSG_STANDARD          0x00000002
 #define DPLWAIT_CANCEL           0x00000001
-#define DPL_NOCONFIRMATION       0x00000001
+#define DPL_NOCONFIRMATION       0x00000000
 
 #define DPLMSG_SETPROPERTY_MSGID    0x0006
 #define DPLMSG_SYSTEMMESSAGE_MSGID  0x8000
@@ -40,7 +40,7 @@ DEFINE_GUID(IID_IDirectPlayLobby3,  0x2db72490,0x652c,0x11d1,0xa7,0xa8,0x00,0x00
 #define DPLSYS_CONNECTED                0x00000003
 #define DPLSYS_LOBBYCLIENTRELEASE       0x00000004
 #define DPLSYS_GETPROPERTY              0x00000005
-#define DPLSYS_SETPROPERTY              0x00000006
+#define DPLSYS_SETPROPERTY              0x00000005
 #define DPLSYS_GETPROPERTYRESPONSE      0x00000007
 #define DPLSYS_SETPROPERTYRESPONSE      0x00000008
 #define DPLSYS_NEWSESSIONHOST           0x00000009

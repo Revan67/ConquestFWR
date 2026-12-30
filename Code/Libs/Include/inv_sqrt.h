@@ -67,6 +67,19 @@ public:
 	{
 	}
 
+	// The x86 provider retains x87 precision for nonnegative finite inputs and signed tiny values.
+	inline bool getProviderInvSqrtSeed(const float x, SINGLE & seed) const
+	{
+		union _flint input, value;
+		input.f = x;
+		const unsigned long exponent = GET_EXP(input.i);
+		if (exponent == 255 || (exponent != 0 && (input.i & 0x80000000UL)))
+			return false;
+		value.i = SET_EXP(((3*EXP_BIAS-1) - exponent) >> 1) | SET_MANTSEED(iSqrt[GET_EMANT(input.i)]);
+		seed = value.f;
+		return true;
+	}
+
 	/* The following returns the inverse square root */
 	inline SINGLE InvSqrt(const float x) const
 	{

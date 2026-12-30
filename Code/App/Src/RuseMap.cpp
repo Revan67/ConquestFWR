@@ -208,8 +208,8 @@ Jump::Jump(S32 locX,S32 locY,struct System *syst,GateLink *gLink)
 		y = sysRad+diff.y;
 	}
 
-	x = (S32)(floor((float)(x/GRIDSIZE))+0.5f)*GRIDSIZE;//who coded this ... floor on an integer.... -tom
-	y = (S32)(floor((float)(y/GRIDSIZE))+0.5f)*GRIDSIZE;
+	x = (S32)((floor((float)(x/GRIDSIZE))+0.5f)*GRIDSIZE);//who coded this ... floor on an integer.... -tom
+	y = (S32)((floor((float)(y/GRIDSIZE))+0.5f)*GRIDSIZE);
 
 	d.gate_id = nextGateID;
 	nextGateID++;
@@ -309,8 +309,8 @@ Jump::Move(S32 mx,S32 my)
 		x = sysRad+diff.x;
 		y = sysRad+diff.y;
 	}
-	x = (S32)(floor((float)(x/GRIDSIZE))+0.5f)*GRIDSIZE;
-	y = (S32)(floor((float)(y/GRIDSIZE))+0.5f)*GRIDSIZE;
+	x = (S32)((floor((float)(x/GRIDSIZE))+0.5f)*GRIDSIZE);
+	y = (S32)((floor((float)(y/GRIDSIZE))+0.5f)*GRIDSIZE);
 }
 
 void 

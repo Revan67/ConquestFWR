@@ -493,10 +493,14 @@ void BlackHole::warpShip(U32 objMissionID,NETGRIDVECTOR &jumpPos,bool bGenerateP
 			SECTOR->GetSystemRect(sys,&rect);
 			U32 width = rect.right-rect.left;
 			GRIDVECTOR targ;
-			targ = Vector(((rand()%1000)/1000.0f)*width,((rand()%1000)/1000.0f)*width,0);
+			SINGLE destY = ((rand()%1000)/1000.0f)*width;
+			SINGLE destX = ((rand()%1000)/1000.0f)*width;
+			targ = Vector(destX,destY,0);
 			while(!(map->IsGridEmpty(targ,0,true)))
 			{
-				targ = Vector(((rand()%1000)/1000.0f)*width,((rand()%1000)/1000.0f)*width,0);
+				destY = ((rand()%1000)/1000.0f)*width;
+				destX = ((rand()%1000)/1000.0f)*width;
+				targ = Vector(destX,destY,0);
 			}
 			trans.translation = targ;
 			jumpPos.init(trans.translation,sys);
@@ -540,8 +544,6 @@ void BlackHole::enableTerrainFootprint (bool bEnable)
 #define MAX_AFFECTED_UNITS 64
 BOOL32 BlackHole::Update (void)
 {
-	if(!bReady)
-		return 1;
 	U32 unitIDs[MAX_AFFECTED_UNITS];
 	IBaseObject * ptrs[MAX_AFFECTED_UNITS];
 	U32 numUnits=0;
@@ -725,8 +727,20 @@ BOOL32 BlackHole::Update (void)
 
 void BlackHole::PhysicalUpdate(SINGLE dt)
 {
-	timer += dt;
-	if(timer > TARGET_DELTA_TIME)
+	// Retail 00417F90 stores a SINGLE but compares the sum still on the x87 stack.
+	SINGLE * const targetTimer = &timer;
+	static const double targetDelta = TARGET_DELTA_TIME;
+	unsigned short targetStatus;
+	__asm
+	{
+		fld dt
+		mov eax, targetTimer
+		fadd dword ptr [eax]
+		fst dword ptr [eax]
+		fcomp targetDelta
+		fnstsw targetStatus
+	}
+	if ((targetStatus & 0x4100) == 0)
 	{
 		do
 		{

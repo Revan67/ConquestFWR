@@ -152,6 +152,28 @@ struct CONTROL_NODE
 		if (type == GBT_HOTBUTTON)
 		{
 			HOTBUTTON_DATA * hotdata = (HOTBUTTON_DATA *)  (((char *)data) + offset);
+			// Toolbar!!Default in the shipped GenData database was authored against
+			// an older hotkey table than the CQ2-era Hotkeys.h in this source tree.
+			// Keep the database geometry/art intact, but bind the two common toolbar
+			// actions by their stable control names so their clicks reach the current
+			// event dispatcher.  Do not translate the numeric table globally: those
+			// values are also used by unrelated contextual controls.
+			HOTBUTTON_DATA compatibleHotdata;
+			if (buttonType == HOTBUTTONTYPE::HOTBUTTON && name)
+			{
+				HOTKEYS::HOTKEY currentHotkey = HOTKEYS::NONE;
+				if (strcmp(name, "options") == 0)
+					currentHotkey = (HOTKEYS::HOTKEY)IDH_GAME_OPTIONS;
+				else if (strcmp(name, "missionObjectives") == 0)
+					currentHotkey = (HOTKEYS::HOTKEY)IDH_MISSION_OBJ;
+
+				if (currentHotkey)
+				{
+					compatibleHotdata = *hotdata;
+					compatibleHotdata.hotkey = currentHotkey;
+					hotdata = &compatibleHotdata;
+				}
+			}
 			if (buttonType==HOTBUTTONTYPE::HOTBUTTON)
 				pButton->InitHotButton(*hotdata, parent, loader); 
 			else if(buttonType==HOTBUTTONTYPE::BUILD)
@@ -536,22 +558,6 @@ struct Menu_tb : public Frame, IToolbar
 			if (baseOffset==0 && varDesc.varName && strcmp(varDesc.varName, "vfxShapeType") == 0)
 			{
 				vfxShapeType = (const char *) (pBaseData + varDesc.offset);
-				{
-					static FILE* _vfxf = nullptr;
-					if (!_vfxf) _vfxf = fopen("debug/toolbar_vfx_diag.txt", "w");
-					if (_vfxf) {
-						fprintf(_vfxf, "vfxShapeType: varDesc.offset=%u, pBaseData=%p\n", (unsigned)varDesc.offset, (void*)pBaseData);
-						const unsigned char* bp = (const unsigned char*)vfxShapeType;
-						fprintf(_vfxf, "bytes at offset:");
-						for (int _i = 0; _i < 32; ++_i) fprintf(_vfxf, " %02x", (int)bp[_i]);
-						fprintf(_vfxf, "\nstring: '%s'\n", vfxShapeType);
-						// Also dump first 32 bytes of pBaseData (offset 0)
-						const unsigned char* base = (const unsigned char*)pBaseData;
-						fprintf(_vfxf, "pBaseData[0..31]:");
-						for (int _i = 0; _i < 32; ++_i) fprintf(_vfxf, " %02x", (int)base[_i]);
-						fprintf(_vfxf, "\n"); fflush(_vfxf);
-					}
-				}
 			}
 			else if(baseOffset==0 && varDesc.varName && strcmp(varDesc.varName, "vfxToolBar") == 0)
 			{
@@ -591,18 +597,6 @@ struct Menu_tb : public Frame, IToolbar
 			if (varDesc.typeName && strcmp(varDesc.typeName, "HOTBUTTON_DATA") == 0)
 			{
 				HOTBUTTON_DATA * hotdata = (HOTBUTTON_DATA *)  (((char *)pBaseData) + varDesc.offset + baseOffset);
-				{
-					static FILE* _hbpf = nullptr;
-					if (!_hbpf) _hbpf = fopen("debug/hotbutton_parse_diag.txt", "w");
-					if (_hbpf) {
-						fprintf(_hbpf, "HOTBTN @off=%u '%s' baseOff=%u: baseImage=%u xOrig=%d yOrig=%d txt=%d\n",
-							(unsigned)(varDesc.offset+baseOffset), varDesc.varName ? varDesc.varName : "?",
-							(unsigned)baseOffset,
-							(unsigned)hotdata->baseImage, (int)hotdata->xOrigin, (int)hotdata->yOrigin,
-							(int)hotdata->buttonText);
-						fflush(_hbpf);
-					}
-				}
 				if(hotdata->baseImage)
 				{
 					CONTROL_NODE * pNode = new CONTROL_NODE;
@@ -697,18 +691,7 @@ struct Menu_tb : public Frame, IToolbar
 				pNode->type = GBT_STATIC;
 
 				{
-					static FILE* _tbf = nullptr;
-					if (!_tbf) { _tbf = fopen("debug/toolbar_diag.txt", "a"); if (_tbf) { fprintf(_tbf, "sz: HOTBUTTON_DATA=%zu STATIC_DATA=%zu ICON_DATA=%zu EDIT_DATA=%zu\n", sizeof(HOTBUTTON_DATA), sizeof(STATIC_DATA), sizeof(ICON_DATA), sizeof(EDIT_DATA)); fflush(_tbf); } }
 					const STATIC_DATA* pSD = (const STATIC_DATA*)(pBaseData+pNode->offset);
-					if (_tbf) {
-						const unsigned char* bp = (const unsigned char*)pBaseData + pNode->offset;
-						fprintf(_tbf, "STATIC @off=%u '%s' type='%s': xOrigin=%d yOrigin=%d width=%d height=%d align=%d\n",
-							(unsigned)(pNode->offset), varDesc.varName, pSD->staticType,
-							(int)pSD->xOrigin, (int)pSD->yOrigin, (int)pSD->width, (int)pSD->height, (int)pSD->alignment);
-						fprintf(_tbf, "  bytes[0-63]:");
-						for (int _i = 0; _i < 64; ++_i) fprintf(_tbf, " %02x", (int)bp[_i]);
-						fprintf(_tbf, "\n"); fflush(_tbf);
-					}
 					// Skip: empty, !! prefix, or any non-printable ASCII in the type string
 					{
 						const char* _ts = pSD->staticType;
@@ -786,22 +769,6 @@ struct Menu_tb : public Frame, IToolbar
 				pNode->name = varDesc.varName;
 				pNode->offset = varDesc.offset + baseOffset;
 				pNode->type = GBT_TABCONTROL;
-
-				{
-					static FILE* _tcf = nullptr;
-					if (!_tcf) _tcf = fopen("debug/toolbar_tab_diag.txt", "w");
-					if (_tcf) {
-						const unsigned char* bp = (const unsigned char*)pBaseData + pNode->offset;
-						const TABCONTROL_DATA* pTC = (const TABCONTROL_DATA*)bp;
-						fprintf(_tcf, "TABCONTROL @off=%u '%s': tabControlType='%s' numTabs=%d iBaseImage=%d\n",
-							(unsigned)(pNode->offset), varDesc.varName, pTC->tabControlType, pTC->numTabs, pTC->iBaseImage);
-						fprintf(_tcf, "  raw bytes[0..63]:");
-						for (int _i = 0; _i < 64; ++_i) fprintf(_tcf, " %02x", (int)bp[_i]);
-						fprintf(_tcf, "\n  raw bytes[64..107]:");
-						for (int _i = 64; _i < 108; ++_i) fprintf(_tcf, " %02x", (int)bp[_i]);
-						fprintf(_tcf, "\n"); fflush(_tcf);
-					}
-				}
 
 				GENDATA->CreateInstance(pTabType, pComp);
 				if (pComp) { pComp->QueryInterface("ITabControl", pNode->pTab); pLastTab = pNode->pTab; }
@@ -1532,7 +1499,24 @@ void Menu_tb::setStateInfo (void)
 
 				while (node)
 				{
-					if (node->name && ((strcmp(node->name, "restore") == 0) || (strcmp(node->name, "exitSysMap") == 0)))
+					const bool isTopResourceValue = node->type == GBT_STATIC && node->name &&
+						((strcmp(node->name, "gas") == 0) ||
+						 (strcmp(node->name, "metal") == 0) ||
+						 (strcmp(node->name, "crew") == 0) ||
+						 (strcmp(node->name, "commandPts") == 0));
+
+					if (isTopResourceValue && (SCREENRESX > SCREEN_WIDTH || SCREENRESY > SCREEN_HEIGHT))
+					{
+						STATIC_DATA topResourceData = *((STATIC_DATA *)(((char *)pData) + node->offset));
+						// Retail's 640x480 baseline is exact. At scaled resolutions the font sits
+						// slightly low, so offset one ideal-coordinate unit (2.5 pixels at 1600x1200).
+						// One extra ideal unit of centered control height then lowers the glyphs by
+						// one physical pixel without changing the shared font or the control's top edge.
+						topResourceData.yOrigin -= 1;
+						topResourceData.height += 1;
+						node->pStatic->InitStatic(topResourceData, this);
+					}
+					else if (node->name && ((strcmp(node->name, "restore") == 0) || (strcmp(node->name, "exitSysMap") == 0)))
 					{
 						parent->resPriority += 12;//this 12 is so that the extitSysMap has a higher priority than the systemMap.
 						node->initControl(pData, parent, pLoader, false);
@@ -1731,27 +1715,6 @@ void Menu_tb::loadInterface (const enum M_RACE *pRace)
 	sectorMapRect = callback.sectorMapRect;
 	topBarX = IDEAL2REALX(callback.topBarX);
 	topBarY = IDEAL2REALY(callback.topBarY);
-	{
-		static FILE* _srf = nullptr;
-		if (!_srf) _srf = fopen("debug/sysmap_rect_diag.txt", "w");
-		if (_srf) {
-			fprintf(_srf, "sysmapRect raw (ideal): L=%d T=%d R=%d B=%d\n",
-				(int)callback.sysmapRect.left, (int)callback.sysmapRect.top,
-				(int)callback.sysmapRect.right, (int)callback.sysmapRect.bottom);
-			fprintf(_srf, "sectorMapRect raw (ideal): L=%d T=%d R=%d B=%d\n",
-				(int)callback.sectorMapRect.left, (int)callback.sectorMapRect.top,
-				(int)callback.sectorMapRect.right, (int)callback.sectorMapRect.bottom);
-			fprintf(_srf, "topBarX=%u topBarY=%u (ideal, pre-scale)\n",
-				(unsigned)callback.topBarX, (unsigned)callback.topBarY);
-			fprintf(_srf, "sysmapRect scaled: L=%d T=%d R=%d B=%d\n",
-				(int)IDEAL2REALX(sysmapRect.left), (int)IDEAL2REALY(sysmapRect.top),
-				(int)IDEAL2REALX(sysmapRect.right), (int)IDEAL2REALY(sysmapRect.bottom));
-			fprintf(_srf, "sectorMapRect scaled: L=%d T=%d R=%d B=%d\n",
-				(int)IDEAL2REALX(sectorMapRect.left), (int)IDEAL2REALY(sectorMapRect.top),
-				(int)IDEAL2REALX(sectorMapRect.right), (int)IDEAL2REALY(sectorMapRect.bottom));
-			fflush(_srf);
-		}
-	}
 
 	CQASSERT(vfxShapeType);
 	CQASSERT(pContextRect);
@@ -1782,20 +1745,6 @@ void Menu_tb::loadInterface (const enum M_RACE *pRace)
 	screenRect.top		= SCREENRESY - height;
 	screenRect.right	= SCREENRESX - 1;	// stretch to full screen width
 	screenRect.bottom	= screenRect.top + height - 1;
-
-	{
-		static FILE* _tbrf = nullptr;
-		if (!_tbrf) _tbrf = fopen("debug/toolbar_rect_diag.txt", "w");
-		if (_tbrf) {
-			fprintf(_tbrf, "toolbar bar '%s': imageW=%u imageH=%u | GetDims: w=%u h=%u | realW=%u realH=%u | screenRect: L=%d T=%d R=%d B=%d | SCREENRESY=%d SCREEN_HEIGHT=%d bHiRes=%d\n",
-				vfxBarShapeType[race-1], (unsigned)0, (unsigned)0,
-				(unsigned)width, (unsigned)height,
-				(unsigned)realWidth, (unsigned)realHeight,
-				screenRect.left, screenRect.top, screenRect.right, screenRect.bottom,
-				(int)SCREENRESY, (int)SCREEN_HEIGHT);
-			fflush(_tbrf);
-		}
-	}
 
 	RECT rect = { 0, 0, realWidth-1, realHeight-1};
 	

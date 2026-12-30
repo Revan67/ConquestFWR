@@ -116,9 +116,7 @@ struct DACOM_NO_VTABLE CMenu_ResBuild : public IEventCallback, IHotControlEvent
 				(part->mObjClass == M_CITADEL)|| (part->mObjClass == M_HEAVYREFINERY) || 
 				(part->mObjClass == M_REFINERY) || (part->mObjClass == M_COLLECTOR) ||
 				(part->mObjClass == M_SUPERHEAVYREFINERY) || (part->mObjClass == M_GREATER_COLLECTOR) ||
-				(part->mObjClass == M_OXIDATOR) || (part->mObjClass == M_COALESCER) ||
-				(part->mObjClass == M_GUDGEON) || (part->mObjClass == M_TEMPLE_OF_VYRIE) ||
-				(part->mObjClass == M_OUTPOST)))
+				(part->mObjClass == M_OXIDATOR)))
 				{
 					USR_PACKET<USRBUILD> packet;
 					packet.cmd = USRBUILD::ADD;
@@ -141,9 +139,7 @@ struct DACOM_NO_VTABLE CMenu_ResBuild : public IEventCallback, IHotControlEvent
 				(part->mObjClass == M_CITADEL)|| (part->mObjClass == M_HEAVYREFINERY)|| 
 				(part->mObjClass == M_REFINERY)|| (part->mObjClass == M_COLLECTOR)||
 				(part->mObjClass == M_SUPERHEAVYREFINERY)|| (part->mObjClass == M_GREATER_COLLECTOR)||
-				(part->mObjClass == M_OXIDATOR) || (part->mObjClass == M_COALESCER) ||
-				(part->mObjClass == M_GUDGEON) || (part->mObjClass == M_TEMPLE_OF_VYRIE)) ||
-				(part->mObjClass == M_OUTPOST))
+				(part->mObjClass == M_OXIDATOR)))
 				{
 					OBJPTR<IBuildQueue> fab;
 					obj->QueryInterface(IBuildQueueID,fab);
@@ -307,9 +303,7 @@ GENRESULT CMenu_ResBuild::Notify (U32 message, void *param)
 						(part->mObjClass == M_CITADEL)|| (part->mObjClass == M_HEAVYREFINERY)|| 
 						(part->mObjClass == M_REFINERY)|| (part->mObjClass == M_COLLECTOR)||
 						(part->mObjClass == M_SUPERHEAVYREFINERY)|| (part->mObjClass == M_GREATER_COLLECTOR)||
-						(part->mObjClass == M_OXIDATOR) || (part->mObjClass == M_COALESCER) ||
-						(part->mObjClass == M_GUDGEON) || (part->mObjClass == M_TEMPLE_OF_VYRIE) ||
-						(part->mObjClass == M_OUTPOST)))
+						(part->mObjClass == M_OXIDATOR)))
 					{
 						USR_PACKET<USRBUILD> packet;
 						packet.cmd = USRBUILD::REMOVE;
@@ -345,9 +339,7 @@ void CMenu_ResBuild::handleHotkey (S32 hotkey)
 				(part->mObjClass == M_CITADEL)|| (part->mObjClass == M_HEAVYREFINERY) || 
 				(part->mObjClass == M_REFINERY) || (part->mObjClass == M_COLLECTOR) ||
 				(part->mObjClass == M_SUPERHEAVYREFINERY) || (part->mObjClass == M_GREATER_COLLECTOR) ||
-				(part->mObjClass == M_OXIDATOR) || (part->mObjClass == M_COALESCER) ||
-				(part->mObjClass == M_GUDGEON) || (part->mObjClass == M_TEMPLE_OF_VYRIE) ||
-				(part->mObjClass == M_OUTPOST)))
+				(part->mObjClass == M_OXIDATOR)))
 				{
 					USR_PACKET<USRBUILD> packet;
 					packet.cmd = USRBUILD::ADD;
@@ -370,9 +362,7 @@ void CMenu_ResBuild::handleHotkey (S32 hotkey)
 				(part->mObjClass == M_CITADEL)|| (part->mObjClass == M_HEAVYREFINERY)|| 
 				(part->mObjClass == M_REFINERY)|| (part->mObjClass == M_COLLECTOR)||
 				(part->mObjClass == M_SUPERHEAVYREFINERY)|| (part->mObjClass == M_GREATER_COLLECTOR)||
-				(part->mObjClass == M_OXIDATOR) || (part->mObjClass == M_COALESCER) ||
-				(part->mObjClass == M_GUDGEON) || (part->mObjClass == M_TEMPLE_OF_VYRIE) ||
-				(part->mObjClass == M_OUTPOST)))
+				(part->mObjClass == M_OXIDATOR)))
 				{
 					OBJPTR<IBuildQueue> fab;
 					obj->QueryInterface(IBuildQueueID,fab);
@@ -407,9 +397,7 @@ void CMenu_ResBuild::updateQueue ()
 			(part->mObjClass == M_CITADEL)|| (part->mObjClass == M_HEAVYREFINERY)|| 
 			(part->mObjClass == M_REFINERY)|| (part->mObjClass == M_COLLECTOR)||
 			(part->mObjClass == M_SUPERHEAVYREFINERY)|| (part->mObjClass == M_GREATER_COLLECTOR)||
-			(part->mObjClass == M_OXIDATOR) || (part->mObjClass == M_COALESCER) ||
-			(part->mObjClass == M_GUDGEON) || (part->mObjClass == M_TEMPLE_OF_VYRIE) ||
-				(part->mObjClass == M_OUTPOST)))
+			(part->mObjClass == M_OXIDATOR)))
 		{
 			OBJPTR<IBuildQueue> fab;
 			obj->QueryInterface(IBuildQueueID,fab);
@@ -492,9 +480,7 @@ void CMenu_ResBuild::onUpdate (U32 dt)
 				(part->mObjClass == M_CITADEL)|| (part->mObjClass == M_HEAVYREFINERY)|| 
 				(part->mObjClass == M_REFINERY)|| (part->mObjClass == M_COLLECTOR)||
 				(part->mObjClass == M_SUPERHEAVYREFINERY)|| (part->mObjClass == M_GREATER_COLLECTOR)||
-				(part->mObjClass == M_OXIDATOR) || (part->mObjClass == M_COALESCER) ||
-				(part->mObjClass == M_GUDGEON) || (part->mObjClass == M_TEMPLE_OF_VYRIE) ||
-				(part->mObjClass == M_OUTPOST)))
+				(part->mObjClass == M_OXIDATOR)))
 				bKeepIt = true;
 		}
 		if (bKeepIt==false && bPanelOwned) //If I do not and I am owning the panel then deactive myself
@@ -766,8 +752,6 @@ void CMenu_ResBuild::setPanelOwnership (bool bOwn)
 				strcpy(menuName,"M_GreaterCollector");
 			else if(part->mObjClass == M_OXIDATOR)
 				strcpy(menuName,"S_Oxidator");
-			else if(part->mObjClass == M_OUTPOST)
-				strcpy(menuName,"outpost");
 
 			if (toolbar->GetToolbar(menuName, menu, (M_RACE)part->race) == GR_OK)
 			{

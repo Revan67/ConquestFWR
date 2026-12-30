@@ -403,8 +403,7 @@ struct _NO_VTABLE Gunboat : public ObjectArtifact< SpaceShip<GUNBOAT_SAVELOAD, G
 				dwTargetID = _target->GetPartID();
 				_target->QueryInterface(IBaseObjectID, target, playerID);
 
-				if(!isMoveActive())
-					setgotoPivot();
+				setgotoPivot();
 			}
 			else
 			{
@@ -1846,10 +1845,10 @@ void Gunboat::SpecialAOEAttack (const struct GRIDVECTOR & position, U32 agentID)
 		}
 	}
 
-	setgotoPivotPosition(pos);
+	moveToPos(pos);
 
 	bDefendPivotValid = true;
-	defendPivot = gotoPivot;
+	defendPivot = pos;
 }
 //---------------------------------------------------------------------------
 //
@@ -2030,7 +2029,7 @@ void Gunboat::initLaunchers (void)
 			{
 				if (tmp->QueryInterface(ILauncherID, launcher[i], NONSYSVOLATILEPTR))
 				{
-					launcher[i]->InitLauncher(this, instanceIndex, ginitData->animArchetype, outerWeaponRange*GRIDSIZE);
+					launcher[i]->InitLauncher(this, instanceIndex, GetObjectScriptSet(*ginitData), outerWeaponRange*GRIDSIZE);
 				}
 				else
 				{
@@ -2488,13 +2487,6 @@ bool Gunboat::UseSupplies (U32 amount,bool bAbsolute)
 		}				
 	}
 
-	if(amount)
-	{
-		SINGLE supplyMod = 1.0-SECTOR->GetSectorEffects(playerID,systemID)->getSupplyMod();
-		amount *= supplyMod;
-		amount = __max(1,amount);
-	}
-
 	if(bAbsolute)
 	{
 		if(supplies >= amount)
@@ -2629,8 +2621,7 @@ SINGLE Gunboat::GetWeaponRange()
 			fighterRangeMod = 1.0+0.1*((techLevel.classSpecific/5.0)-0.5);
 		}
 	}
-	SINGLE sectorRangeMod = 1.0+SECTOR->GetSectorEffects(playerID,systemID)->getWeaponRangeMod();
-	return outerWeaponRange*admiralMod*fighterRangeMod*sectorRangeMod*GRIDSIZE;
+	return outerWeaponRange*admiralMod*fighterRangeMod*GRIDSIZE;
 }
 //---------------------------------------------------------------------------
 //

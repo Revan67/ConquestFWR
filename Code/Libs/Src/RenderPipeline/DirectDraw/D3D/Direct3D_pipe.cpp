@@ -1404,41 +1404,9 @@ DA_METHOD( query_device_ability,(RPDEVICEABILITY ability, U32 *out_answer ))
 
 //
 
-DA_METHOD( get_dd_provider,	(DDBACKDOORPROVIDER provider,  IUnknown ** pUnknown ))
+DA_METHOD(get_dd_provider,(DDBACKDOORPROVIDER provider, IUnknown **pUnknown))
 {
-	return GR_OK;
-	CHECK_STARTUP(get_dd_provider);
-/*
-	switch( provider ) {
-	//case DDBD_P_DIRECTDRAW:
-	//	if( directdraw ) {
-	//		if( SUCCEEDED( directdraw->QueryInterface( IID_IUnknown, (void**) pUnknown ) ) ) {
-	//			return GR_OK;
-	//		}
-	//	}
-		break;
-
-	case DDBD_P_PRIMARYSURFACE:
-//		if( directdraw_color_buffers[0] ) {
-//			if( SUCCEEDED( directdraw_color_buffers[0]->QueryInterface( IID_IUnknown, (void**) pUnknown ) ) ) {
-//				return GR_OK;
-//			}
-		}
-		break;
-	
-	case DDBD_P_BACKSURFACE:
-		//if( directdraw_color_buffers[1] ) {
-		//	if( SUCCEEDED( directdraw_color_buffers[1]->QueryInterface( IID_IUnknown, (void**) pUnknown ) ) ) {
-		//		return GR_OK;
-		//	}
-		}
-		break;
-
-	default:
-		GENERAL_TRACE_1( _MS(( "Direct3D_RenderPipeline: get_dd_provider: unknown provider %d\n", provider )) );
-	}
-*/
-	return GR_GENERIC;
+    return GR_GENERIC;
 }
 
 //
@@ -2588,6 +2556,7 @@ DA_METHOD(	get_material,( D3DMATERIAL9 *out_material_values ))
 DA_METHOD(	begin_scene,(void ) )
 {
 	CHECK_CREATE_BUFFERS(begin_scene);
+	if (!direct3d_device) return GR_GENERIC;
 	ASSERT( direct3d_device );	// assert after the create_buffers check
 
 	HRESULT hr_bs = direct3d_device->BeginScene();
@@ -2611,6 +2580,7 @@ DA_METHOD(	begin_scene,(void ) )
 DA_METHOD(	end_scene,(void ))
 {
 	CHECK_CREATE_BUFFERS(end_scene);
+	if (!direct3d_device) return GR_GENERIC;
 	ASSERT( direct3d_device );	// assert after the create_buffers check
 
 	if( SUCCEEDED( direct3d_device->EndScene() ) ) {
@@ -2710,7 +2680,7 @@ DA_METHOD(	draw_primitive,(D3DPRIMITIVETYPE type, U32 vertex_format, const void 
 		
 	if( FAILED( direct3d_device->DrawPrimitiveUP( type,primCount,(void*)_verts,  stride) ) ) 
 	{
-		return GR_OK;//GENERIC;
+		return GR_GENERIC;
 	}
 	rp_rd_dp( type, vertex_format, _verts, num_verts, flags );
 	return GR_OK;
@@ -2937,67 +2907,49 @@ DA_METHOD(	get_buffer_interface,(const char *iid, void **out_iif ))
 
 DA_METHOD(	get_texture_interface,(U32 htexture, const char *iid, void **out_iif ))
 {
-	/*
-	CHECK_CREATE_BUFFERS(get_texture_interface);
-	ASSERT( (htexture != RP_CURRENT) && "RP_CURRENT as a texture handle not supported anymore" );
-
-	*out_iif = NULL;
-
-	if( htexture == 0 ) {
-		return GR_GENERIC;
-	}
-
-	LPDIRECTDRAWSURFACE7 surface = (LPDIRECTDRAWSURFACE7)htexture;
-	IVideoStreamControl *video_stream = NULL;
-	unsigned long sizeof_data = sizeof(video_stream);
-
-	if( FAILED( surface->GetPrivateData( TID_IVideoStreamControl, &video_stream, &sizeof_data ) ) ) {
-		GENERAL_TRACE_1( "Direct3D_RenderPipeline: get_texture_interface: failed to retrieve vstream control\n" );
-		return GR_GENERIC;
-	}
-
-	*out_iif = video_stream;
-	video_stream->AddRef();
-*/
-	return GR_OK;
-}
-
-//
-
-DA_METHOD(	get_texture_dc,( U32 htexture, HDC *dc ))
-{
-	CHECK_CREATE_BUFFERS(get_dc);
-	ASSERT( htexture != RP_CURRENT );
-
-	*dc = NULL;
-
-	if( htexture ) {
-		IDirect3DSurface9 * surface;
-		((IDirect3DTexture9*)htexture)->GetSurfaceLevel(0,&surface);
-		if( SUCCEEDED(surface->GetDC(dc))) 
-		{
-			return GR_OK;
-		}
-	}
+	if (out_iif)
+		*out_iif = NULL;
 	return GR_GENERIC;
 }
 
 //
 
-DA_METHOD(	release_texture_dc,(U32 htexture, HDC dc ))
+DA_METHOD(get_texture_dc,(U32 htexture, HDC *dc))
 {
-	CHECK_CREATE_BUFFERS(get_dc);
-	ASSERT( htexture != RP_CURRENT );
-	if( htexture ) 
-	{
-		IDirect3DSurface9 * surface;
-		((IDirect3DTexture9*)htexture)->GetSurfaceLevel(0,&surface);
-		if( SUCCEEDED( surface->ReleaseDC( dc ) ) ) 
-		{
-			return GR_OK;
-		}
-	}
-	return GR_GENERIC;
+    CHECK_CREATE_BUFFERS(get_dc);
+    if (!dc)
+        return GR_GENERIC;
+    *dc = NULL;
+    if (!htexture || htexture == RP_CURRENT)
+        return GR_GENERIC;
+
+    IDirect3DSurface9 *surface = NULL;
+    if (FAILED(reinterpret_cast<IDirect3DTexture9 *>(htexture)->GetSurfaceLevel(0, &surface)))
+        return GR_GENERIC;
+
+    HDC acquired = NULL;
+    const HRESULT result = surface->GetDC(&acquired);
+    surface->Release();
+    if (FAILED(result))
+        return GR_GENERIC;
+
+    *dc = acquired;
+    return GR_OK;
+}
+
+DA_METHOD(release_texture_dc,(U32 htexture, HDC dc))
+{
+    CHECK_CREATE_BUFFERS(get_dc);
+    if (!htexture || htexture == RP_CURRENT || !dc)
+        return GR_GENERIC;
+
+    IDirect3DSurface9 *surface = NULL;
+    if (FAILED(reinterpret_cast<IDirect3DTexture9 *>(htexture)->GetSurfaceLevel(0, &surface)))
+        return GR_GENERIC;
+
+    const HRESULT result = surface->ReleaseDC(dc);
+    surface->Release();
+    return SUCCEEDED(result) ? GR_OK : GR_GENERIC;
 }
 
 //
@@ -3007,12 +2959,14 @@ DA_METHOD(	create_texture,(int width, int height, const PixelFormat &desiredform
 	CHECK_CREATE_BUFFERS(create_texture);
 	ASSERT( width!=0 );
 	ASSERT( height!=0 );
+
+	if (irp_cf_flags & IRP_CTF_VIDEO_TARGET)
+		return GR_GENERIC;
 	
 	// we always want a specified number of mip levels
 	if (numTextureLevels == 0) numTextureLevels = 1;
 
 #pragma warning( disable : 4800 )
-	bool has_video_stream = ((bool)(irp_cf_flags & IRP_CTF_VIDEO_TARGET));
 	bool is_actual_texture = !((bool)(irp_cf_flags & IRP_CTF_NON_TEXTURE));
 
 	D3DFORMAT texFmt;
@@ -3071,11 +3025,38 @@ DA_METHOD(create_cube_texture_from_file,(const char* filename, IComponentFactory
 
 //
 
-DA_METHOD(	destroy_texture,(U32 htexture ) )
+DA_METHOD(destroy_texture,(U32 htexture))
 {
-	if (!htexture) return GR_OK;
-	((LPDIRECT3DTEXTURE9)htexture)->Release();
-	return GR_OK;
+    if (!htexture)
+        return GR_OK;
+    if (htexture == RP_CURRENT)
+        return GR_GENERIC;
+
+    auto *texture = reinterpret_cast<IDirect3DBaseTexture9 *>(htexture);
+    if (direct3d_device)
+    {
+        for (U32 stage = 0; stage < D3DTSS_NUM_STAGES; ++stage)
+        {
+            CACHED_TEXTURE &cache = curr_hw_texture[stage];
+            if (cache.valid && cache.value == htexture)
+                cache.invalidate();
+
+            IDirect3DBaseTexture9 *bound = NULL;
+            if (FAILED(direct3d_device->GetTexture(stage, &bound)) || !bound)
+                continue;
+
+            const bool matches = bound == texture;
+            bound->Release();
+            if (matches)
+            {
+                cache.invalidate();
+                cache.set(direct3d_device, stage, 0);
+            }
+        }
+    }
+
+    texture->Release();
+    return GR_OK;
 }
 
 //
@@ -3117,11 +3098,15 @@ DA_METHOD(	is_texture,	(U32 htexture ))
 
 DA_METHOD(	get_texture_format,( U32 htexture, PixelFormat *out_pf ))
 {
+	if (!htexture || htexture == RP_CURRENT || !out_pf)
+		return GR_GENERIC;
 	CHECK_CREATE_BUFFERS(get_texture_format);
-	ASSERT( htexture != RP_CURRENT );
+
 	IDirect3DTexture9* tex = (IDirect3DTexture9*) htexture;
 	D3DSURFACE_DESC desc;
-	tex->GetLevelDesc(0, &desc);
+	if (FAILED(tex->GetLevelDesc(0, &desc)))
+		return GR_GENERIC;
+
 	switch (desc.Format)
 	{
 	case D3DFMT_A8R8G8B8:
@@ -3131,8 +3116,7 @@ DA_METHOD(	get_texture_format,( U32 htexture, PixelFormat *out_pf ))
 		out_pf->init(PF_4CC_DAOT);
 		break;
 	default:
-		int i = 42;
-		break;
+		return GR_GENERIC;
 	}
 	return GR_OK;
 }
@@ -3141,15 +3125,21 @@ DA_METHOD(	get_texture_format,( U32 htexture, PixelFormat *out_pf ))
 
 DA_METHOD(	get_texture_dim,(U32 htexture, U32 *out_width, U32 *out_height, U32 *out_num_lod ))
 {
-	if (!htexture) return GR_GENERIC;
+	if (!htexture || htexture == RP_CURRENT)
+		return GR_GENERIC;
 	CHECK_CREATE_BUFFERS(get_texture_dim);
-	ASSERT( htexture != RP_CURRENT );
+
 	IDirect3DTexture9* tex = (IDirect3DTexture9*) htexture;
-	*out_num_lod = tex->GetLevelCount();
 	D3DSURFACE_DESC desc;
-	tex->GetLevelDesc(0, &desc);
-	*out_width = desc.Width;
-	*out_height = desc.Height;
+	if (FAILED(tex->GetLevelDesc(0, &desc)))
+		return GR_GENERIC;
+
+	if (out_width)
+		*out_width = desc.Width;
+	if (out_height)
+		*out_height = desc.Height;
+	if (out_num_lod)
+		*out_num_lod = tex->GetLevelCount();
 	return GR_OK;
 }
 
@@ -3160,40 +3150,37 @@ DA_METHOD(	lock_texture,(U32 htexture, int subsurface, RPLOCKDATA *lockData ))
 {
 	CHECK_CREATE_BUFFERS(lock_texture);
 	ASSERT( htexture != RP_CURRENT );
-	if (!htexture) return GR_GENERIC;
+	if (!htexture || htexture == RP_CURRENT || subsurface < 0 || !lockData)
+		return GR_GENERIC;
+
 	IDirect3DTexture9 * tex = (IDirect3DTexture9*) htexture;
-	D3DLOCKED_RECT rect;
-	tex->LockRect(subsurface, &rect,NULL,0);
 	D3DSURFACE_DESC desc;
-	tex->GetLevelDesc(0, &desc);
-	switch (desc.Format)
-	{
-	case D3DFMT_A8R8G8B8:
-		lockData->pf.init(32,8,8,8,8);
-		break;
-	case D3DFMT_X8R8G8B8:
-		lockData->pf.init(32,8,8,8,0);
-		break;
-	default:
-		int i = 42;
-		break;
-	}
-	
+	if (FAILED(tex->GetLevelDesc(subsurface, &desc)))
+		return GR_GENERIC;
+	if (desc.Format != D3DFMT_A8R8G8B8 && desc.Format != D3DFMT_X8R8G8B8)
+		return GR_GENERIC;
+
+	D3DLOCKED_RECT rect;
+	if (FAILED(tex->LockRect(subsurface, &rect, NULL, 0)))
+		return GR_GENERIC;
+
+	lockData->pf.init(32, 8, 8, 8, desc.Format == D3DFMT_A8R8G8B8 ? 8 : 0);
 	lockData->width = desc.Width;
 	lockData->height = desc.Height;
 	lockData->pitch = rect.Pitch;
 	lockData->pixels = rect.pBits;
 
-	return GR_GENERIC;
+	return GR_OK;
 }
 
 //
 DA_METHOD(	unlock_texture,(U32 htexture, int subsurface ))
 {
-	if (!htexture) return GR_GENERIC;
+	if (!htexture || htexture == RP_CURRENT || subsurface < 0)
+		return GR_GENERIC;
+
 	IDirect3DTexture9 * tex = (IDirect3DTexture9*) htexture;
-	tex->UnlockRect(subsurface);
-	return GR_GENERIC;
+	return SUCCEEDED(tex->UnlockRect(subsurface)) ? GR_OK : GR_GENERIC;
 }
 
 //
@@ -3266,25 +3253,26 @@ DA_METHOD(	blit_texture,(U32 hDest, U32 dst_subsurface, RECT destRect, U32 hSrc,
 	static bool bFastMethod = 1;
 	if (bFastMethod)
 	{
-		HDC destDC, srcDC;
-		get_texture_dc(hDest,&destDC);
-		get_texture_dc(hSrc,&srcDC);
+		HDC destDC = NULL;
+		if (get_texture_dc(hDest, &destDC) != GR_OK)
+		    return GR_GENERIC;
 
+		HDC srcDC = NULL;
+		if (get_texture_dc(hSrc, &srcDC) != GR_OK)
+		{
+		    release_texture_dc(hDest, destDC);
+		    return GR_GENERIC;
+		}
 
-		StretchBlt( destDC, // handle to destination DC
-					destRect.left ,  // x-coord of destination upper-left corner
-					destRect.top,  // y-coord of destination upper-left corner
-					destRect.right - destRect.left,  // width of destination rectangle
-					destRect.bottom - destRect.top, // height of destination rectangle
-					srcDC,  // handle to source DC
-					srcRect.left ,   // x-coordinate of source upper-left corner
-					srcRect.top ,   // y-coordinate of source upper-left corner
-					srcRect.right - srcRect.left,  // width of source rectangle
-					srcRect.bottom - srcRect.top, // height of source rectangle
-					SRCCOPY);
-		release_texture_dc(hDest,destDC);
-		release_texture_dc(hSrc,srcDC);
-		return GR_OK;
+		const BOOL copied = StretchBlt(destDC,
+		    destRect.left, destRect.top,
+		    destRect.right - destRect.left, destRect.bottom - destRect.top,
+		    srcDC, srcRect.left, srcRect.top,
+		    srcRect.right - srcRect.left, srcRect.bottom - srcRect.top,
+		    SRCCOPY);
+		release_texture_dc(hDest, destDC);
+		release_texture_dc(hSrc, srcDC);
+		return copied ? GR_OK : GR_GENERIC;
 	}
 	// slow-but-safe method:
 	
@@ -3326,7 +3314,7 @@ DA_METHOD(	set_texture_level_data,(U32 htexture, int subsurface, int srcWidth, i
 	IDirect3DTexture9 * tex = (IDirect3DTexture9*) htexture;
 	if (!tex) return GR_GENERIC;
 	D3DLOCKED_RECT rect;
-	if (FAILED(tex->LockRect(subsurface, &rect, NULL, D3DLOCK_DISCARD)))
+	if (FAILED(tex->LockRect(subsurface, &rect, NULL, subsurface == 0 ? D3DLOCK_DISCARD : 0)))
 		return GR_GENERIC;
 	U8* pTextureBuffer = static_cast<byte *>(rect.pBits);
 	if (!pTextureBuffer) { tex->UnlockRect(subsurface); return GR_GENERIC; }
@@ -3484,6 +3472,7 @@ DA_METHOD(	release_buffer_dc,(HDC dc ))
 DA_METHOD(	clear_buffers,(DWORD flag, RECT *rect ))
 {
 	CHECK_CREATE_BUFFERS(clear_buffers);
+	if (!direct3d_device) return GR_GENERIC;
 
 	ASSERT( (flag&(RP_CLEAR_COLOR_BIT|RP_CLEAR_DEPTH_BIT|RP_CLEAR_STENCIL_BIT)) );
 
@@ -3522,22 +3511,16 @@ DA_METHOD(	clear_buffers,(DWORD flag, RECT *rect ))
 		cflags |= D3DCLEAR_STENCIL;
 	}
 
-	HRESULT hr;
-
-	hr = direct3d_device->Clear( 0, 
-								NULL,
-								// (D3DRECT*)&scissor, 
-								 cflags, 
-								 //curr_pipeline_state[RP_CLEAR_COLOR].get(), 
-								 D3DCOLOR_XRGB(0,0,0),
-								 1.0, 
-								 curr_pipeline_state[RP_CLEAR_STENCIL].get() );
+	D3DRECT clearRect = { scissor.left, scissor.top, scissor.right, scissor.bottom };
+	const DWORD clearColor = curr_pipeline_state[RP_CLEAR_COLOR].get();
+	const DWORD clearStencil = curr_pipeline_state[RP_CLEAR_STENCIL].get();
+	HRESULT hr = direct3d_device->Clear( 1, &clearRect, cflags, clearColor, zclear, clearStencil );
 
 	if( FAILED( hr ) ) {
 		return GR_GENERIC;
 	}
 
-	rp_rd_clear( (D3DRECT*)&scissor, cflags, curr_pipeline_state[RP_CLEAR_COLOR].get(), zclear, curr_pipeline_state[RP_CLEAR_STENCIL].get() );
+	rp_rd_clear( &clearRect, cflags, clearColor, zclear, clearStencil );
 
 	return GR_OK;
 }
@@ -3545,6 +3528,8 @@ DA_METHOD(	clear_buffers,(DWORD flag, RECT *rect ))
 
 DA_METHOD(	swap_buffers,(void ))
 {
+	CHECK_CREATE_BUFFERS(swap_buffers);
+	if (!direct3d_device) return GR_GENERIC;
 	if (!g_swap_f) g_swap_f = fopen("debug/swap_diag.txt", "w");
 	HRESULT hr_present = direct3d_device->Present(NULL,NULL,NULL,NULL);
 	if (g_swap_f && g_swap_frame < 10) {
@@ -3676,8 +3661,8 @@ DA_METHOD(	create_buffers,(HWND hwnd, int hres, int vres ))
 
 	devWindow = hwnd;
 	direct3d_device = NULL ;
-	d3drp_f_flags |= D3DRP_F_BUFFERS_CREATED;
-	d3drp_f_flags |= D3DRP_F_DEPTH_CREATED;
+	d3drp_f_flags &= ~(D3DRP_F_BUFFERS_CREATED | D3DRP_F_DEPTH_CREATED |
+		D3DRP_F_STENCIL_CREATED);
 
 	/* Use Direct3DCreate9Ex (Vista+ / WDDM-aware) — avoids TerminateProcess
 	 * inside CreateDevice seen with legacy Direct3DCreate9 on Windows 11 NVIDIA. */
@@ -3707,8 +3692,12 @@ DA_METHOD(	create_buffers,(HWND hwnd, int hres, int vres ))
 	params.SwapEffect                 = D3DSWAPEFFECT_DISCARD;
 	params.hDeviceWindow              = hwnd;
 	params.Windowed                   = TRUE;
-	params.EnableAutoDepthStencil     = FALSE;   /* create depth buffer manually */
-	params.AutoDepthStencilFormat     = D3DFMT_UNKNOWN;
+	// The D3D9 port previously selected a depth format but never created or
+	// bound a matching surface, while still advertising D3DRP_F_DEPTH_CREATED.
+	// Let the device own one depth-stencil surface whose lifetime matches the
+	// swap chain. This also gives Reset one authoritative recreation contract.
+	params.EnableAutoDepthStencil     = TRUE;
+	params.AutoDepthStencilFormat     = depthFmt;
 	params.Flags                      = 0;
 	params.FullScreen_RefreshRateInHz = 0;
 	/* D3DPRESENT_INTERVAL_DEFAULT causes DXVK 2.7+ to select
@@ -3735,9 +3724,13 @@ DA_METHOD(	create_buffers,(HWND hwnd, int hres, int vres ))
 		  BOOL _vis = IsWindowVisible(hwnd);
 		  _CB_LOGF("cb-5a: w=0x%08lX vis=%d d3d=%p\n", _ws, (int)_vis, (void*)direct3d); }
 
+		DWORD deviceFlags = D3DCREATE_MULTITHREADED;
+		if (rprd_buffers_flags & RPRD_F_FPUPRESERVE)
+			deviceFlags |= D3DCREATE_FPU_PRESERVE;
+
 		IDirect3DDevice9Ex *dev9ex = NULL;
 		hr_cd = try_create_device_ex(direct3d, hwnd,
-		    &params, D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_MULTITHREADED,
+		    &params, D3DCREATE_HARDWARE_VERTEXPROCESSING | deviceFlags,
 		    &dev9ex);
 		_CB_LOGF("cb-5x: try_create_device_ex returned hr=0x%08lX dev=%p\n",
 		         (unsigned long)hr_cd, (void*)dev9ex);
@@ -3748,7 +3741,7 @@ DA_METHOD(	create_buffers,(HWND hwnd, int hres, int vres ))
 			if (dev9ex) { dev9ex->Release(); dev9ex = NULL; }
 			_CB_LOG("cb-5z: HW failed, trying SW\n");
 			hr_cd = try_create_device_ex(direct3d, hwnd,
-			    &params, D3DCREATE_SOFTWARE_VERTEXPROCESSING | D3DCREATE_MULTITHREADED,
+			    &params, D3DCREATE_SOFTWARE_VERTEXPROCESSING | deviceFlags,
 			    &dev9ex);
 			_CB_LOGF("cb-5w: SW try returned hr=0x%08lX dev=%p\n",
 			         (unsigned long)hr_cd, (void*)dev9ex);
@@ -3762,6 +3755,38 @@ DA_METHOD(	create_buffers,(HWND hwnd, int hres, int vres ))
 	}
 	_CB_LOGF("cb-6: after CreateDeviceEx hr=0x%08lX device=%p\n",
 	         (unsigned long)hr_cd, (void*)direct3d_device);
+	if (!direct3d_device) {
+		_CB_LOG("cb-6x: device creation failed\n");
+		return GR_GENERIC;
+	}
+
+	// Verify the device actually attached the requested surface before exposing
+	// it through the legacy capability flags. A successful CreateDevice alone is
+	// not sufficient evidence for callers that later request depth clears.
+	IDirect3DSurface9 *depth_surface = NULL;
+	D3DSURFACE_DESC depth_desc;
+	memset(&depth_desc, 0, sizeof(depth_desc));
+	HRESULT depth_result = direct3d_device->GetDepthStencilSurface(&depth_surface);
+	if (FAILED(depth_result) || !depth_surface ||
+		FAILED(depth_surface->GetDesc(&depth_desc))) {
+		_CB_LOGF("cb-6d: depth verification failed hr=0x%08lX surface=%p\n",
+			(unsigned long)depth_result, (void*)depth_surface);
+		if (depth_surface)
+			depth_surface->Release();
+		direct3d_device->Release();
+		direct3d_device = NULL;
+		return GR_GENERIC;
+	}
+	_CB_LOGF("cb-6d: depth attached format=%d width=%lu height=%lu msaa=%d\n",
+		(int)depth_desc.Format, (unsigned long)depth_desc.Width,
+		(unsigned long)depth_desc.Height, (int)depth_desc.MultiSampleType);
+	depth_surface->Release();
+
+	// These flags describe verified resources, rather than desired presentation
+	// parameters. D24S8 supplies both depth and stencil; D16 only supplies depth.
+	d3drp_f_flags |= D3DRP_F_BUFFERS_CREATED | D3DRP_F_DEPTH_CREATED;
+	if (depth_desc.Format == D3DFMT_D24S8)
+		d3drp_f_flags |= D3DRP_F_STENCIL_CREATED;
 
 	LPD3DXBUFFER pBufferErrors = NULL;
 	ID3DXEffect* effect = 0;
@@ -3912,12 +3937,11 @@ GENRESULT COMAPI Direct3D_RenderPipeline::lock_vertex_buffer( IRP_VERTEXBUFFERHA
 	{
 		return GR_GENERIC;
 	}
-	*out_vertex_buffer_size = desc.Size/FVF_SIZEOF_VERT( desc.FVF );
-
 	if( FAILED( ((IDirect3DVertexBuffer9*)vb_handle)->Lock(0,0,out_vertex_buffer,0) ) ) 
 	{
 		return GR_GENERIC;
 	}
+	*out_vertex_buffer_size = desc.Size/FVF_SIZEOF_VERT( desc.FVF );
 	return GR_OK;
 }
 

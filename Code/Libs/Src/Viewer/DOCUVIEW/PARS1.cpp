@@ -1202,21 +1202,6 @@ SYMBOL datatype_declaration (bool & bNewType, int & modifier)
 			free(tok);
 			return datatype_declaration(bNewType, modifier);
 
-		case _SPELLCHECK-RESERVED_BIAS:
-			modifier |= MODIFIER_SPELLCHECK;
-			free(tok);
-			return datatype_declaration(bNewType, modifier);
-
-		case _FILENAMECHECK-RESERVED_BIAS:
-			modifier |= MODIFIER_FILENAME;
-			free(tok);
-			return datatype_declaration(bNewType, modifier);
-
-		case _COLORCHECK-RESERVED_BIAS:
-			modifier |= MODIFIER_COLOR;
-			free(tok);
-			return datatype_declaration(bNewType, modifier);
-
 		case _READONLY-RESERVED_BIAS:
 			modifier |= MODIFIER_READONLY;
 			free(tok);

@@ -145,11 +145,6 @@ BOOL32 StartNetConnection (BOOL32 & bLobbied)
 
 	StopNetConnection();
 
-	// DirectPlay is not available on Windows 11 — CoCreateInstance returns
-	// REGDB_E_CLASSNOTREG.  Skip straight to Done so callers show their
-	// "lobby/network unavailable" message boxes rather than crashing.
-	goto Done;
-
 	if (DPLOBBY == 0 && CreateDirectPlayLobbyInterface(&DPLOBBY) != DP_OK)
 		goto Done;
 

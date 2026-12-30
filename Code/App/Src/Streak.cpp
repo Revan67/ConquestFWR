@@ -302,7 +302,11 @@ BOOL32 Streak::EditorInitEffect ( IBaseObject *_owner,SINGLE lifeTime)
 
 	for (int i=0;i<maxLines;i++)
 	{
-		line[i].dir.set(rand()%100-50,rand()%100-50,rand()%100-50);
+		// Retail 00555340 draws Z, Y, then X.
+		const int dirZ = rand()%100-50;
+		const int dirY = rand()%100-50;
+		const int dirX = rand()%100-50;
+		line[i].dir.set(dirX, dirY, dirZ);
 		if (line[i].dir.x==0 && line[i].dir.y==0 && line[i].dir.z==0)
 			line[i].dir.x=1;
 		line[i].dir.normalize();

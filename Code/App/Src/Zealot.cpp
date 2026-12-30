@@ -370,40 +370,87 @@ BOOL32 Zealot::update(SINGLE dt)
 		} 
 		else if (stage == Z_THRUST)
 		{
-			SINGLE mag;
 			Vector pt,dir;
-			if (target->GetCollisionPosition(pt,dir,transform.translation,diff))
-			{
+			const bool collision = target->GetCollisionPosition(pt,dir,transform.translation,diff) != 0;
+			if (collision)
 				diff = pt-transform.translation;
-				mag = diff.magnitude();
-				if (mag < data->kamikazeSpeed*dt)
-				{
-				//hit!!
-					U32 damage = 0;
-					if(MGlobals::GetCurrentTechLevel(MGlobals::GetPlayerFromPartID(dwMissionID)).HasTech(M_MANTIS,TECHTREE::M_RES_EXPLODYRAM2,0,0,0,0,0))
-						damage = data->damageAmount[2];
-					else if(MGlobals::GetCurrentTechLevel(MGlobals::GetPlayerFromPartID(dwMissionID)).HasTech(M_MANTIS,TECHTREE::M_RES_EXPLODYRAM1,0,0,0,0,0))
-						damage = data->damageAmount[1];
-					else
-						damage = data->damageAmount[0];
 
-					target->ApplyDamage(this,dwMissionID,transform.translation,diff,damage,0);
-					if (bVisible)
-					{
-						IBaseObject *obj = CreateBlast(arch->pImpactBlast,transform,systemID);
-						OBJLIST->AddObject(obj);
-					}
-
-					stage = Z_NONE;
-					target = 0;
-
-					return 0;
-				}
+			// 00583202 sums Z,Y,X on a collision and 00583339 sums Z,X,Y otherwise.
+			// Keep the magnitude through the hit test and the reciprocal at 00583386.
+			const SINGLE second = collision ? diff.y : diff.x;
+			const SINGLE last = collision ? diff.x : diff.y;
+			const SINGLE speed = data->kamikazeSpeed;
+			Vector nextVelocity;
+			unsigned short hitStatus = 0;
+			__asm
+			{
+				fld diff.z
+				fmul diff.z
+				fld second
+				fmul second
+				faddp st(1), st(0)
+				fld last
+				fmul last
+				faddp st(1), st(0)
+				fsqrt
+				cmp collision, 0
+				je thrust
+				fld dt
+				fmul speed
+				fld st(1)
+				fcompp
+				fnstsw ax
+				mov hitStatus, ax
+				test ah, 1
+				je thrust
+				fstp st(0)
+				jmp thrustDone
+			thrust:
+				fld speed
+				fmul diff.x
+				fstp nextVelocity.x
+				fld speed
+				fmul diff.y
+				fstp nextVelocity.y
+				fld speed
+				fmul diff.z
+				fstp nextVelocity.z
+				fld1
+				fdivrp st(1), st(0)
+				fld st(0)
+				fmul nextVelocity.x
+				fstp nextVelocity.x
+				fld st(0)
+				fmul nextVelocity.y
+				fstp nextVelocity.y
+				fmul nextVelocity.z
+				fstp nextVelocity.z
+			thrustDone:
 			}
-			else
-				mag = diff.magnitude();
-			
-			velocity = diff*data->kamikazeSpeed/mag;
+			if (hitStatus & 0x0100)
+			{
+			//hit!!
+				U32 damage = 0;
+				if(MGlobals::GetCurrentTechLevel(MGlobals::GetPlayerFromPartID(dwMissionID)).HasTech(M_MANTIS,TECHTREE::M_RES_EXPLODYRAM2,0,0,0,0,0))
+					damage = data->damageAmount[2];
+				else if(MGlobals::GetCurrentTechLevel(MGlobals::GetPlayerFromPartID(dwMissionID)).HasTech(M_MANTIS,TECHTREE::M_RES_EXPLODYRAM1,0,0,0,0,0))
+					damage = data->damageAmount[1];
+				else
+					damage = data->damageAmount[0];
+
+				target->ApplyDamage(this,dwMissionID,transform.translation,diff,damage,0);
+				if (bVisible)
+				{
+					IBaseObject *obj = CreateBlast(arch->pImpactBlast,transform,systemID);
+					OBJLIST->AddObject(obj);
+				}
+
+				stage = Z_NONE;
+				target = 0;
+
+				return 0;
+			}
+			velocity = nextVelocity;
 		}
 		/*time -= 1;
 
@@ -470,7 +517,29 @@ U32 Zealot::GetSyncData (void * buffer)
 {
 	if (target && (owner.Ptr()->effectFlags.canShoot()) && (!owner.Ptr()->fieldFlags.suppliesLocked()))
 	{
-		if ((target.Ptr()->GetPosition()-owner.Ptr()->GetPosition()).magnitude() > owner->GetWeaponRange())
+		// 0058355C keeps the deltas unrounded and stores only the final distance.
+		const Vector ownerPos = owner.Ptr()->GetPosition();
+		const Vector targetPos = target.Ptr()->GetPosition();
+		SINGLE distance;
+		__asm
+		{
+			fld targetPos.x
+			fsub ownerPos.x
+			fld targetPos.y
+			fsub ownerPos.y
+			fld targetPos.z
+			fsub ownerPos.z
+			fmul st(0), st(0)
+			fxch st(1)
+			fmul st(0), st(0)
+			faddp st(1), st(0)
+			fxch st(1)
+			fmul st(0), st(0)
+			faddp st(1), st(0)
+			fsqrt
+			fstp distance
+		}
+		if (distance > owner->GetWeaponRange())
 			return 0;
 
 		if (target.Ptr()->GetSystemID() != owner.Ptr()->GetSystemID())

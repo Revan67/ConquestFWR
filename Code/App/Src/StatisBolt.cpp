@@ -87,6 +87,26 @@ struct STASISBOLT_INIT : RenderArch
 #define NUM_SPARK_RING 16
 #define STASIS_ANM_COUNT 10
 
+// Retail 00552CC4 and 005532FC use the same x87 scale for each draw.
+static SINGLE StasisAnimationCoordinate (SINGLE center)
+{
+	const int draw = rand() % 2000;
+	static const double scale = 0.001;
+	static const double unit = 1.0;
+	static const double radius = INNER_RING;
+	SINGLE result;
+	__asm
+	{
+		fild draw
+		fmul scale
+		fsub unit
+		fmul radius
+		fadd center
+		fstp result
+	}
+	return result;
+}
+
 struct StasisBoltMesh : IVertexBufferOwner, RenderArch
 {
 	Vector ringCenter[STASIS_SEGMENTS];
@@ -583,9 +603,27 @@ void StasisBolt::PhysicalUpdate (SINGLE dt)
 		return;
 	if(time == -1)
 	{
-		SINGLE distSq = (targetPos-transform.translation).magnitude_squared();
+		const Vector delta = targetPos-transform.translation;
 		SINGLE moveDist = data->maxVelocity*dt;
-		if(distSq < moveDist*moveDist)
+
+		// Retail 0054FB85 compares the squared lengths before rounding either.
+		unsigned short status;
+		__asm
+		{
+			fld delta.z
+			fmul delta.z
+			fld delta.y
+			fmul delta.y
+			faddp st(1), st
+			fld delta.x
+			fmul delta.x
+			faddp st(1), st
+			fld moveDist
+			fmul moveDist
+			fcompp
+			fnstsw status
+		}
+		if ((status & 0x4100) == 0)
 		{
 			time = 0;
 			if(target)
@@ -1438,9 +1476,11 @@ void StasisBolt::LaunchProbe (IBaseObject * _owner, const class TRANSFORM & orie
 		anmPos = targetPos;
 	for(U32 anmCnt = 0; anmCnt < STASIS_ANM_COUNT; ++anmCnt)
 	{
-		Vector pos(anmPos.x+(((rand()%2000)/1000.0)-1.0)*INNER_RING,
-			anmPos.y+(((rand()%2000)/1000.0)-1.0)*INNER_RING,
-			anmPos.z+(((rand()%2000)/1000.0)-1.0)*INNER_RING);
+		// Retail assigns consecutive draws to Z, Y, then X.
+		const SINGLE z = StasisAnimationCoordinate(anmPos.z);
+		const SINGLE y = StasisAnimationCoordinate(anmPos.y);
+		const SINGLE x = StasisAnimationCoordinate(anmPos.x);
+		Vector pos(x, y, z);
 		anm[anmCnt].SetPosition(pos);
 		anm[anmCnt].Randomize();
 	}
@@ -1585,9 +1625,11 @@ void StasisBolt::ResolveAssociations()
 		anmPos = targetPos;
 	for(U32 anmCnt = 0; anmCnt < STASIS_ANM_COUNT; ++anmCnt)
 	{
-		Vector pos(anmPos.x+(((rand()%2000)/1000.0)-1.0)*INNER_RING,
-			anmPos.y+(((rand()%2000)/1000.0)-1.0)*INNER_RING,
-			anmPos.z+(((rand()%2000)/1000.0)-1.0)*INNER_RING);
+		// Retail assigns consecutive draws to Z, Y, then X.
+		const SINGLE z = StasisAnimationCoordinate(anmPos.z);
+		const SINGLE y = StasisAnimationCoordinate(anmPos.y);
+		const SINGLE x = StasisAnimationCoordinate(anmPos.x);
+		Vector pos(x, y, z);
 		anm[anmCnt].SetPosition(pos);
 		anm[anmCnt].Randomize();
 	}

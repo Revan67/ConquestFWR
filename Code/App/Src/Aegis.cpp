@@ -297,13 +297,39 @@ BOOL32 Aegis::Update ()
 
 	if(THEMATRIX->IsMaster() && bShieldOn)
 	{
-		accumedSupplies += data->supplyPerSec*ELAPSED_TIME;
-		if(accumedSupplies >= 1)
+		// Retail 00401141 keeps the product and sum on x87 across the debit.
+		const SINGLE rate = data->supplyPerSec;
+		const SINGLE elapsed = ELAPSED_TIME;
+		SINGLE * const remainder = &accumedSupplies;
+		static const SINGLE unit = 1.0f;
+		S32 useSup = 0;
+		__asm
 		{
-			S32 useSup = accumedSupplies;
-			accumedSupplies -= useSup;
-			owner->UseSupplies(useSup);
+			mov edx, remainder
+			fld rate
+			fmul elapsed
+			fadd dword ptr [edx]
+			fcom unit
+			fnstsw ax
+			test ah, 1
+			jne storeRemainder
+
+			// Truncate positive charges without changing the caller's rounding mode.
+			fist useSup
+			fild useSup
+			fcom st(1)
+			fnstsw ax
+			fstp st(0)
+			test ah, 41h
+			jne debit
+			dec useSup
+		debit:
+			fisub useSup
+		storeRemainder:
+			fstp dword ptr [edx]
 		}
+		if (useSup)
+			owner->UseSupplies(useSup);
 
 		MPart part(owner.Ptr());
 		if(part->supplies == 0 || (owner.Ptr()->fieldFlags.suppliesLocked()))

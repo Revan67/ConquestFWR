@@ -1878,7 +1878,7 @@ void Lights::SetAmbientLight (U8 r,U8 g,U8 b)
 
 	if (CQFLAGS.b3DEnabled)
 	{
-		PIPE->set_render_state(D3DRS_AMBIENT,D3DCOLOR_RGBA(__min(255,r+sys_amb.r),__min(255,g+sys_amb.g),__min(255,b+sys_amb.b),0));
+		PIPE->set_render_state(D3DRS_AMBIENT,D3DCOLOR_RGBA(r,g,b,0));
 	}
 }
 //-----------------------------------------------------------------------------

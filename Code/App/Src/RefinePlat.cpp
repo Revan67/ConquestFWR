@@ -1300,10 +1300,7 @@ BOOL32 RefinePlat::update (void)
 					THEMATRIX->SendOperationData(workingID,dwMissionID,&buffer,sizeof(buffer));
 					bBuilding = false;
 
-					bool bOrderAutoHarvest = false;
-
 					OBJPTR<IBaseObject> baseBuild;
-					VOLPTR(IHarvest) harvest = buildee;
 					if(buildee)
 					{
 						if(!buildee->IsReversing())
@@ -1311,13 +1308,6 @@ BOOL32 RefinePlat::update (void)
 							MGlobals::SetNumUnitsBuilt(playerID,MGlobals::GetNumUnitsBuilt(playerID)+1);
 							MPartNC part(buildee.Ptr());
 							part->bUnderCommand = true;
-							if(defaultHarvestStance != HS_NO_STANCE)
-							{
-								if(harvest)
-								{
-									bOrderAutoHarvest = true;
-								}
-							}
 						}
 
 						buildee->QueryInterface(IBaseObjectID,baseBuild);
@@ -1334,18 +1324,6 @@ BOOL32 RefinePlat::update (void)
 						packet.position = rallyPoint;
 						packet.init(1);
 				
-						NETPACKET->Send(HOSTID,0,&packet);
-					}
-					if(harvest && bOrderAutoHarvest)
-					{
-						USR_PACKET<HARVEST_AUTOMODE_PACKET> packet;
-						packet.objectID[0] = harvest.Ptr()->GetPartID();
-						if(defaultHarvestStance == HS_GAS_HARVEST)
-							packet.nuggetType = M_GAS_NUGGETS;
-						else
-							packet.nuggetType = M_METAL_NUGGET;
-						packet.userBits = 1;//delay the packet till after the move.
-						packet.init(1);
 						NETPACKET->Send(HOSTID,0,&packet);
 					}
 				}
@@ -1365,7 +1343,7 @@ BOOL32 RefinePlat::update (void)
 		{
 			if(SECTOR->SystemInSupply(systemID,playerID))
 			{
-				buidTimeSpent += ELAPSED_TIME*effectFlags.getResearchBoost();
+				buidTimeSpent += ELAPSED_TIME;
 
 				if(buidTimeSpent >= workTime)
 				{
@@ -1631,10 +1609,7 @@ BOOL32 RefinePlat::update (void)
 		{
 			if((bUpgrading || bResearching) && workingID && bReady)
 			{
-				if(bResearching)
-					buidTimeSpent += ELAPSED_TIME*effectFlags.getResearchBoost();
-				else
-					buidTimeSpent += ELAPSED_TIME;
+				buidTimeSpent += ELAPSED_TIME;
 			}
 		}
 	}

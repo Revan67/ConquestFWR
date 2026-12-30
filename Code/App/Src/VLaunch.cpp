@@ -63,6 +63,7 @@ void VLaunch::init (PARCHETYPE _pArchetype, PARCHETYPE _pBoltType)
 	pBoltType = _pBoltType;
 
 	REFIRE_PERIOD = data->refirePeriod;
+	SLOW_REFIRE_PERIOD = data->slowRefirePeriod;
 	CQASSERT(REFIRE_PERIOD!=0);
 	MINI_REFIRE = data->miniRefire * REALTIME_FRAMERATE;
 	MINI_REFIRE = __max(MINI_REFIRE, 1);
@@ -142,29 +143,22 @@ BOOL32 VLaunch::Update (void)
 						((target==0 || (target->GetSystemID()==GetSystemID() && target->IsVisibleToPlayer(owner.Ptr()->GetPlayerID()))) &&
 						 (distanceToTarget < owner->GetWeaponRange() && checkSupplies()) ) )
 					{
-						if(owner.Ptr()->bVisible || target.Ptr()->bVisible)
+						if (target || owner.Ptr()->bVisible)
 						{
-							if(OBJLIST->CreateProjectile())
+							IBaseObject * obj;
+							VOLPTR(IWeapon) bolt;
+							TRANSFORM trans;
+
+							getSighting(getRandomTube(), trans);
+							obj = ARCHLIST->CreateInstance(pBoltType);
+
+							if (obj)
 							{
-								IBaseObject * obj;
-								VOLPTR(IWeapon) bolt;
-								TRANSFORM trans;
-
-								getSighting(getRandomTube(), trans);
-								obj = ARCHLIST->CreateInstance(pBoltType);
-
-								if (obj)
+								OBJLIST->AddObject(obj);
+								if ((bolt = obj) != 0)
 								{
-									OBJLIST->AddObject(obj);
-									if ((bolt = obj) != 0)
-									{
-										Vector temp = calculateErrorPos(targetPos);
-										bolt->InitWeapon(owner.Ptr(), trans, target, 0, &temp);
-									}
-								}
-								else
-								{
-									OBJLIST->ReleaseProjectile();
+									Vector temp = calculateErrorPos(targetPos);
+									bolt->InitWeapon(owner.Ptr(), trans, target, 0, &temp);
 								}
 							}
 						}
@@ -351,9 +345,13 @@ int VLaunch::getRandomTube (void)
 //
 bool VLaunch::checkSupplies (void)
 {
-	bool result = owner->UseSupplies(SUPPLY_COST);
+	if (owner->UseSupplies(SUPPLY_COST))
+		return true;
+	if (SLOW_REFIRE_PERIOD == 0)
+		return false;
 
-	return result;
+	refireDelay += SLOW_REFIRE_PERIOD - REFIRE_PERIOD;
+	return true;
 }
 //---------------------------------------------------------------------------
 //

@@ -24,13 +24,13 @@
         { l, w1, w2, { b1, b2, b3, b4, b5, b6, b7, b8 } }
 DEFINE_GUID(CLSID_DirectPlay,       0xd1eb6d20,0x8923,0x11d0,0x9d,0x97,0x00,0xa0,0xc9,0x0a,0x43,0xcb);
 DEFINE_GUID(IID_IDirectPlay2,       0x2b74f7c0,0x9154,0x11d0,0x9d,0x97,0x00,0xa0,0xc9,0x0a,0x43,0xcb);
-DEFINE_GUID(IID_IDirectPlay4,       0xab1c530b,0x4745,0x11d1,0xa7,0xa1,0x00,0x00,0xf8,0x05,0x57,0x8a);
+DEFINE_GUID(IID_IDirectPlay4,       0x0ab1c530,0x4745,0x11d1,0xa7,0xa1,0x00,0x00,0xf8,0x03,0xab,0xfc);
 DEFINE_GUID(DPSPGUID_TCPIP,         0x36E95EE0,0x8577,0x11cf,0x96,0x0C,0x00,0x80,0xC7,0x53,0x4E,0x82);
 DEFINE_GUID(DPSPGUID_IPX,           0x685BC400,0x9D2C,0x11cf,0xA9,0xCD,0x00,0xAA,0x00,0x68,0x86,0xE3);
 DEFINE_GUID(DPSPGUID_MODEM,         0x44EAA760,0xCB68,0x11cf,0x9C,0x4E,0x00,0xA0,0xC9,0x05,0x42,0x5E);
-DEFINE_GUID(DPSPGUID_SERIAL,        0xCA9C3B00,0xE750,0x11cf,0xA9,0xCD,0x00,0xAA,0x00,0x68,0x86,0xE3);
+DEFINE_GUID(DPSPGUID_SERIAL,        0x0f1d6860,0x88d9,0x11cf,0x9c,0x4e,0x00,0xa0,0xc9,0x05,0x42,0x5e);
 DEFINE_GUID(DPAID_ServiceProvider,  0x07D916C0,0xE0AF,0x11cf,0x9C,0x4E,0x00,0xA0,0xC9,0x05,0x42,0x5E);
-DEFINE_GUID(DPAID_INetW,            0x4e812f80,0x93e5,0x11d0,0x9d,0x97,0x00,0xa0,0xc9,0x0a,0x43,0xcb);
+DEFINE_GUID(DPAID_INetW,            0xe63232a0,0x9dbf,0x11d0,0x9c,0xc1,0x00,0xa0,0xc9,0x05,0x42,0x5e);
 #pragma pop_macro("DEFINE_GUID")
 
 // -------------------------------------------------------------------------
@@ -42,11 +42,11 @@ typedef DWORD DPID, FAR *LPDPID;
 // Return codes
 // -------------------------------------------------------------------------
 #define DP_OK                    S_OK
-#define DPERR_BUFFERTOOSMALL     MAKE_HRESULT(1, FACILITY_WIN32, ERROR_INSUFFICIENT_BUFFER)
-#define DPERR_CONNECTING         MAKE_HRESULT(1, 0x877, 0x0604)
-#define DPERR_USERCANCEL         MAKE_HRESULT(1, 0x877, 0x0410)
-#define DPERR_NOMESSAGES         MAKE_HRESULT(1, 0x877, 0x0607)
-#define DPERR_PENDING            MAKE_HRESULT(1, 0x877, 0x0040)
+#define DPERR_BUFFERTOOSMALL     MAKE_HRESULT(1, 0x877, 30)
+#define DPERR_CONNECTING         MAKE_HRESULT(1, 0x877, 350)
+#define DPERR_USERCANCEL         MAKE_HRESULT(1, 0x877, 280)
+#define DPERR_NOMESSAGES         MAKE_HRESULT(1, 0x877, 190)
+#define DPERR_PENDING            E_PENDING
 #define DPERR_UNSUPPORTED        E_NOTIMPL
 
 // -------------------------------------------------------------------------
@@ -65,15 +65,15 @@ typedef DWORD DPID, FAR *LPDPID;
 #define DPRECEIVE_FROMPLAYER     0x00000002
 #define DPRECEIVE_PEEK           0x00000008
 
-#define DPENUMSESSIONS_ALL       0x00000001
-#define DPENUMSESSIONS_ASYNC     0x00000002
-#define DPENUMSESSIONS_STOPASYNC 0x00000004
+#define DPENUMSESSIONS_ALL       0x00000002
+#define DPENUMSESSIONS_ASYNC     0x00000010
+#define DPENUMSESSIONS_STOPASYNC 0x00000020
 
-#define DPENUMPLAYERS_REMOTE     0x00000002
-#define DPENUMPLAYERS_SESSION    0x00000004
+#define DPENUMPLAYERS_REMOTE     0x00000010
+#define DPENUMPLAYERS_SESSION    0x00000080
 
 #define DPSESSION_MIGRATEHOST         0x00000004
-#define DPSESSION_KEEPALIVE           0x00000010
+#define DPSESSION_KEEPALIVE           0x00000040
 #define DPSESSION_JOINDISABLED        0x00000020
 #define DPSESSION_NOPRESERVEORDER     0x00000080
 #define DPSESSION_NOMESSAGEID         0x00000100
@@ -84,8 +84,8 @@ typedef DWORD DPID, FAR *LPDPID;
 
 #define DPCONNECTION_DIRECTPLAY  0x00000001
 
-#define DPPLAYERTYPE_PLAYER      0x00000000
-#define DPPLAYERTYPE_GROUP       0x00000001
+#define DPPLAYERTYPE_PLAYER      0x00000001
+#define DPPLAYERTYPE_GROUP       0x00000000
 
 #define DPID_ALLPLAYERS          ((DPID)0)
 #define DPID_SERVERPLAYER        ((DPID)1)
@@ -251,7 +251,6 @@ DECLARE_INTERFACE_(IDirectPlay4, IUnknown) {
     STDMETHOD(DestroyPlayer)(THIS_ DPID idPlayer) PURE;
     STDMETHOD(EnumGroupPlayers)(THIS_ DPID idGroup, LPGUID lpguidInstance, LPDPENUMPLAYERSCALLBACK2 lpEnumPlayersCallback2, LPVOID lpContext, DWORD dwFlags) PURE;
     STDMETHOD(EnumGroups)(THIS_ LPGUID lpguidInstance, LPDPENUMPLAYERSCALLBACK2 lpEnumPlayersCallback2, LPVOID lpContext, DWORD dwFlags) PURE;
-    STDMETHOD(EnumLocalApplications)(THIS_ LPDPENUMPLAYERSCALLBACK2 lpEnumPlayersCallback2, LPVOID lpContext, DWORD dwFlags) PURE;
     STDMETHOD(EnumPlayers)(THIS_ LPGUID lpguidInstance, LPDPENUMPLAYERSCALLBACK2 lpEnumPlayersCallback2, LPVOID lpContext, DWORD dwFlags) PURE;
     STDMETHOD(EnumSessions)(THIS_ LPDPSESSIONDESC2 lpsd, DWORD dwTimeout, LPDPENUMSESSIONSCALLBACK2 lpEnumSessionsCallback2, LPVOID lpContext, DWORD dwFlags) PURE;
     STDMETHOD(GetCaps)(THIS_ LPDPCAPS lpDPCaps, DWORD dwFlags) PURE;

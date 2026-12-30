@@ -67,8 +67,6 @@ struct DACOM_NO_VTABLE Testbed : public IEventCallback
 	DACOM_INTERFACE_ENTRY(IEventCallback)
 	END_DACOM_MAP()
 
-	U32 currentTexture;
-
 	Testbed (void);
 
 	~Testbed (void);
@@ -102,7 +100,6 @@ struct DACOM_NO_VTABLE Testbed : public IEventCallback
 //
 Testbed::Testbed (void)
 {
-	currentTexture = 0;
 }
 //--------------------------------------------------------------------------//
 //
@@ -224,34 +221,6 @@ GENRESULT Testbed::Notify (U32 message, void *param)
 					}
 				}
 				break;
-			case IDH_NEXT_TEXTURE:
-				{
-					INTERMAN->StartHotkeyFlash(IDH_FORMATION_2);
-					INTERMAN->StartHotkeyFlash(IDH_FORM_FLEET);
-					if(currentTexture)
-					{
-						currentTexture = TMANAGER->GetNextTexture(currentTexture);
-					}
-					else
-					{
-						currentTexture = TMANAGER->GetFirstTexture();
-					}
-				}
-				break;
-			case IDH_PREV_TEXTURE:
-				{
-					INTERMAN->StopHotkeyFlash(IDH_FORMATION_2);
-					INTERMAN->StopHotkeyFlash(IDH_FORM_FLEET);
-					if(currentTexture)
-					{
-						currentTexture = TMANAGER->GetPrevTexture(currentTexture);
-					}
-					else
-					{
-						currentTexture = TMANAGER->GetFirstTexture();
-					}
-				}
-				break;
 /*			case IDH_CLOAK:
 				{
 					IBaseObject *obj2 = OBJLIST->GetSelectedList();
@@ -263,14 +232,6 @@ GENRESULT Testbed::Notify (U32 message, void *param)
 				}
 				break;
 */			}
-		}
-		break;
-	case CQE_ENDFRAME:
-		{
-			if(currentTexture)
-			{
-				draw(currentTexture);
-			}
 		}
 		break;
 	}

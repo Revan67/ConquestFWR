@@ -979,7 +979,7 @@ SINGLE Planetoid::TestHighlight (const RECT &rect)
 			bool result = ((diffy*diffy)+(diffx*diffx) < (radius*radius));
 
 			bMouseOver = result;
-//			if (DEFAULTS->GetDefaults()->bEditorMode)
+			if (DEFAULTS->GetDefaults()->bEditorMode)
 				bHighlight = result;
 		}
 		
@@ -2360,6 +2360,12 @@ inline struct IBaseObject * createPlanetoid (const PLANET_INIT & data)
 	obj->gasBoost = 0;
 
 	obj->transform.rotate_about_i(90*MUL_DEG_TO_RAD);
+
+	if (data.meshArch && data.pData->ambient_animation[0])
+	{
+		obj->ambientAnimIndex = ANIM->create_script_inst(data.meshArch->GetAnimArchtype(), obj->instanceIndex, data.pData->ambient_animation);
+		ANIM->script_start(obj->ambientAnimIndex, Animation::LOOP, Animation::BEGIN);
+	}
 
 	Vector rot (0,0.04,0);
 	obj->ang_velocity=obj->transform*rot;

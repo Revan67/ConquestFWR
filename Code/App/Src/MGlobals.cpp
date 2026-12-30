@@ -32,6 +32,7 @@
 #include "IFighter.h"
 #include "OpAgent.h"
 #include "IAdmiral.h"
+#include "RetailFlagship.h"
 #include "ILauncher.h"
 #include "IFighter.h"
 #include "RandomNum.h"
@@ -1119,19 +1120,16 @@ bool MGlobals::IsUpdateFrame (U32 dwMissionID)
 //
 static void initMissionData (const MPartNC & part, U32 dwMissionID)
 {
-	U32 playerID = MGlobals::GetPlayerFromPartID(dwMissionID);
-
 	part->mObjClass = (M_OBJCLASS)part.pInit->mObjClass;
 	part->race = (M_RACE)part.pInit->race;
+	const U32 playerID = (part->race == M_NO_RACE) ? 0 : MGlobals::GetPlayerFromPartID(dwMissionID);
 	part->dwMissionID = dwMissionID;
 	part->playerID = playerID;
 
 	// Everything below indexes globalData.playerTechLevel[MAX_PLAYERS_PLUS_1][NUM_RACES_PLUS_1]
 	// (i.e. [9][5]) and globalData.techNode[playerID], so BOTH indices must be in range.
 	//
-	// playerID comes from dwMissionID & PLAYERID_MASK (0x0F), so it can legitimately arrive as
-	// 0..15 while the array only has 9 rows -- 9..15 reads off the end. That was previously
-	// unchecked.
+	// For a part with a race, the PartID player nibble can be 0..15 while the array has 9 rows.
 	//
 	// The race check is weaker than it looks and cannot be strengthened here: pInit->race and
 	// part->race are BOTH 4-bit bitfields, so a garbage pInit is already truncated to 0..15
@@ -1466,29 +1464,27 @@ U32 MGlobals::GetEffectiveDamage (U32 amount, struct IBaseObject * _shooter, str
 				}
 			}
 
+			SINGLE fleetShields = 0;
 			if(target->fleetID)
 			{
 				VOLPTR(IAdmiral) flagship;
 				OBJLIST->FindObject(target->fleetID,TOTALLYVOLATILEPTR,flagship,IAdmiralID);
 				if(flagship.Ptr())
 				{
+					PARCHETYPE arch = flagship.Ptr()->pArchetype;
+					RetailFlagshipTail retail;
+					if (arch && ReadRetailFlagshipTail(arch, ARCHLIST->GetArchetypeData(arch), retail))
+						fleetShields = retail.forShip(target->mObjClass).shields;
 					result *= 1 - flagship->GetDefenceBonus(target->mObjClass,target.pInit->armorData.myArmor);
 					CQTRACER1("*(admiral defence bonus)%f",(1 - flagship->GetDefenceBonus(target->mObjClass,target.pInit->armorData.myArmor)));
 				}
 			}
 
-			result *= 1+SECTOR->GetSectorEffects(shooter->playerID,shooter->systemID)->getWeaponDamageMod();
-			CQTRACER1("*(sector damage bonus)%f",1+SECTOR->GetSectorEffects(shooter->playerID,shooter->systemID)->getWeaponDamageMod());
-
-			result *= 1-SECTOR->GetSectorEffects(target->playerID,target->systemID)->getDefenceMod();
-			CQTRACER1("*(sector defence bonus)%f",1-SECTOR->GetSectorEffects(target->playerID,target->systemID)->getDefenceMod());
-
 			SINGLE targetShields = (target.pInit->baseShieldLevel + globalValues.techUpgrades[(M_RACE)target->race].shields[target->techLevel.shields]);
 			if (_target->fieldFlags.shieldEnhance())
 				targetShields *= 2;
+			targetShields += fleetShields;
 			if (_target->fieldFlags.shieldsInoperable())
-				targetShields = 0;
-			if (_target->effectFlags.getShieldsInoperable())
 				targetShields = 0;
 			targetShields = __min(1, targetShields);
 
@@ -1504,8 +1500,6 @@ U32 MGlobals::GetEffectiveDamage (U32 amount, struct IBaseObject * _shooter, str
 			result *= _target->effectFlags.getDamageModifier();
 			CQTRACER1("*(effect Damage mod)%f",_target->effectFlags.getDamageModifier());
 
-			result *= _shooter->effectFlags.getWeaponDamageModifier();
-			CQTRACER1("*(effect Weapon Damage mod)%f",_target->effectFlags.getWeaponDamageModifier());
 
 			CQTRACER1("=%f\n",result);
 		}
@@ -1560,12 +1554,17 @@ U32 MGlobals::GetEffectiveDamage (U32 amount, struct IBaseObject * _shooter, str
 					}
 				}
 
+				SINGLE fleetShields = 0;
 				if(target->fleetID)
 				{
 					VOLPTR(IAdmiral) flagship;
 					OBJLIST->FindObject(target->fleetID,TOTALLYVOLATILEPTR,flagship,IAdmiralID);
 					if(flagship.Ptr())
 					{
+						PARCHETYPE arch = flagship.Ptr()->pArchetype;
+						RetailFlagshipTail retail;
+						if (arch && ReadRetailFlagshipTail(arch, ARCHLIST->GetArchetypeData(arch), retail))
+							fleetShields = retail.forShip(target->mObjClass).shields;
 						result *= 1 - flagship->GetDefenceBonus(target->mObjClass,target.pInit->armorData.myArmor);
 						CQTRACER1("*(admiral defence bonus)%f",(1 - flagship->GetDefenceBonus(target->mObjClass,target.pInit->armorData.myArmor)));
 					}
@@ -1574,6 +1573,7 @@ U32 MGlobals::GetEffectiveDamage (U32 amount, struct IBaseObject * _shooter, str
 				SINGLE targetShields = (target.pInit->baseShieldLevel + globalValues.techUpgrades[(M_RACE)target->race].shields[target->techLevel.shields]);
 				if (_target->fieldFlags.shieldEnhance())
 					targetShields *= 2;
+				targetShields += fleetShields;
 				if (_target->fieldFlags.shieldsInoperable())
 					targetShields = 0;
 				targetShields = __min(1, targetShields);
@@ -1592,8 +1592,6 @@ U32 MGlobals::GetEffectiveDamage (U32 amount, struct IBaseObject * _shooter, str
 				CQTRACER1("*(field Damage mod)%f",_target->fieldFlags.getDamageModifier());
 				result *= _target->effectFlags.getDamageModifier();
 				CQTRACER1("*(effect Damage mod)%f",_target->effectFlags.getDamageModifier());
-				result *= _shooter->effectFlags.getWeaponDamageModifier();
-				CQTRACER1("*(effect Weapon Damage mod)%f",_target->effectFlags.getWeaponDamageModifier());
 
 				result *= fighter->GetHullPoints();
 			
@@ -2965,11 +2963,21 @@ void MGlobals::SetResearchCompleted (U32 playerID, U32 newValue)
 }
 //----------------------------------------------------------------------------------------------
 //
+#pragma warning(push)
+#pragma warning(disable: 4035) // The inline assembly supplies the floating-point return value.
 SINGLE MGlobals::GetExploredSystemsRatio (U32 playerID)
 {
-	SINGLE result = SINGLE(globalData.gameStats[playerID].percentSystemsExplored) / 255;
-	return result;
+	const S32 explored = globalData.gameStats[playerID].percentSystemsExplored;
+	static const SINGLE retailScale = 1.0f / 255.0f;
+
+	// Retail returns the x87 product without first storing it as a SINGLE.
+	__asm
+	{
+		fild explored
+		fmul retailScale
+	}
 }
+#pragma warning(pop)
 //----------------------------------------------------------------------------------------------
 //
 void MGlobals::SetExploredSystemsRatio (U32 playerID, SINGLE newValue)
@@ -3349,7 +3357,7 @@ void MGlobals::SetUpdateCount (U32 count)
 //
 bool MGlobals::IsHQ (enum M_OBJCLASS oc)
 {
-	if ((oc == M_HQ) || (oc == M_COCOON) || (oc == M_ACROPOLIS) || (oc == M_LOCUS))
+	if ((oc == M_HQ) || (oc == M_COCOON) || (oc == M_ACROPOLIS))
 		return true;
 		
 	return false;
@@ -3360,8 +3368,7 @@ bool MGlobals::IsPlatform (enum M_OBJCLASS oc)
 {
 	if (((oc >= M_HQ) && (oc <= M_CLOAKSTATION)) || 
 		((oc >= M_JUMPPLAT) && (oc <= M_PLASMAHIVE)) ||
-		((oc >= M_ACROPOLIS) && (oc <= M_PORTAL)) ||
-		((oc >= M_LOCUS) && (oc <= M_CYNOSURE)))
+		((oc >= M_ACROPOLIS) && (oc <= M_PORTAL)))
 		return true;
 		
 	return false;
@@ -3371,8 +3378,7 @@ bool MGlobals::IsPlatform (enum M_OBJCLASS oc)
 bool MGlobals::IsRefinery (enum M_OBJCLASS oc)
 {
 	if ((oc == M_REFINERY) || (oc == M_HEAVYREFINERY) || (oc == M_SUPERHEAVYREFINERY) ||
-		(oc == M_COLLECTOR) || (oc == M_GREATER_COLLECTOR) || (oc == M_OXIDATOR) ||
-		(oc == M_COALESCER))
+		(oc == M_COLLECTOR) || (oc == M_GREATER_COLLECTOR) || (oc == M_OXIDATOR))
 		return true;
 		
 	return false;
@@ -3382,8 +3388,7 @@ bool MGlobals::IsRefinery (enum M_OBJCLASS oc)
 bool MGlobals::IsShipyard (enum M_OBJCLASS oc)
 {
 	if ((oc == M_LIGHTIND) || (oc == M_HEAVYIND) || (oc == M_THRIPID) ||
-		(oc == M_NIAD) || (oc == M_PAVILION) || (oc == M_GREATERPAVILION) ||
-		(oc == M_COMPILER))
+		(oc == M_NIAD) || (oc == M_PAVILION) || (oc == M_GREATERPAVILION))
 		return true;
 		
 	return false;
@@ -3419,8 +3424,7 @@ bool MGlobals::IsMilitaryShip (enum M_OBJCLASS oc)
 	if (((oc >= M_CORVETTE) && (oc <= M_INFILTRATOR)) ||
 		((oc >= M_SCOUTCARRIER) && (oc <= M_TIAMAT)) ||
 		((oc >= M_TAOS) && (oc <= M_MONOLITH)) ||
-		((oc == M_TROOPSHIP) || (oc == M_SPINELAYER)) ||
-		((oc >= M_MYSTIC) && (oc <= M_LEVIATHIN)) )
+		((oc == M_TROOPSHIP) || (oc == M_SPINELAYER)))
 		return true;
 
 	return false;
@@ -3446,8 +3450,7 @@ bool MGlobals::IsObjectThreatening (enum M_OBJCLASS oc)
 	if (((oc >= M_CORVETTE) && (oc <= M_INFILTRATOR)) ||
 		((oc >= M_SCOUTCARRIER) && (oc <= M_TIAMAT)) ||
 		((oc >= M_TAOS) && (oc <= M_MONOLITH)) ||
-		((oc == M_TROOPSHIP) || (oc == M_SPINELAYER)) ||
-		((oc >= M_MYSTIC) && (oc <= M_LEVIATHIN)))
+		((oc == M_TROOPSHIP) || (oc == M_SPINELAYER)))
 		return true;
 
 	return false;
@@ -3467,7 +3470,7 @@ bool MGlobals::IsGunboat (enum M_OBJCLASS oc)
 //
 bool MGlobals::IsSeekerShip (enum M_OBJCLASS oc)
 {
-	if (oc == M_SEEKER || oc == M_INFILTRATOR || oc == M_ORACLE || oc == M_MOK)
+	if (oc == M_SEEKER || oc == M_INFILTRATOR || oc == M_ORACLE)
 	{
 		return true;
 	}
@@ -3492,11 +3495,6 @@ bool MGlobals::IsLightGunboat (enum M_OBJCLASS oc)
 	case M_TAOS:
 	case M_AURORA:
 	case M_ORACLE:
-
-	case M_VIPER:
-	case M_MOK:
-	case M_NECTROP:
-	case M_ADDER:
 		return true;
 
 	default:
@@ -3520,11 +3518,6 @@ bool MGlobals::IsMediumGunboat (enum M_OBJCLASS oc)
 
 	case M_POLARIS:
 	case M_TRIREME:
-
-	case M_COBRA:
-	case M_BASILISK:
-	case M_CROTAL:
-	case M_MYSTIC:
 		return true;
 
 	default:
@@ -3545,8 +3538,6 @@ bool MGlobals::IsHeavyGunboat (enum M_OBJCLASS oc)
 	case M_TIAMAT:
 	
 	case M_MONOLITH:
-
-	case M_LEVIATHIN:
 		return true;
 
 	default:
@@ -3568,7 +3559,7 @@ bool MGlobals::IsCarrier (enum M_OBJCLASS oc)
 //
 bool MGlobals::IsTroopship (enum M_OBJCLASS oc)
 {
-	if (oc == M_TROOPSHIP || oc == M_LEECH || oc == M_LEGIONAIRE || oc == M_ERTRAG)
+	if (oc == M_TROOPSHIP || oc == M_LEECH || oc == M_LEGIONAIRE)
 		return true;
 
 	return false;
@@ -3586,7 +3577,7 @@ bool MGlobals::IsMinelayer (enum M_OBJCLASS oc)
 //
 bool MGlobals::IsHarvester (const M_OBJCLASS oc)
 {
-	if (oc == M_HARVEST || oc == M_SIPHON || oc == M_GALIOT || oc == M_AGGREGATOR)
+	if (oc == M_HARVEST || oc == M_SIPHON || oc == M_GALIOT)
 		return true;
 
 	return false;
@@ -3604,7 +3595,7 @@ bool MGlobals::IsFlagship (enum M_OBJCLASS oc)
 //
 bool MGlobals::IsSupplyShip (enum M_OBJCLASS oc)
 {
-	if (oc == M_SUPPLY || oc == M_ZORAP || oc == M_STRATUM || oc == M_ANACONDA)
+	if (oc == M_SUPPLY || oc == M_ZORAP || oc == M_STRATUM)
 		return true;
 
 	return false;
@@ -3613,7 +3604,7 @@ bool MGlobals::IsSupplyShip (enum M_OBJCLASS oc)
 //
 bool MGlobals::IsFabricator (enum M_OBJCLASS oc)
 {
-	if (oc == M_FABRICATOR || oc == M_WEAVER || oc == M_FORGER || oc == M_SHAPER)
+	if (oc == M_FABRICATOR || oc == M_WEAVER || oc == M_FORGER)
 		return true;
 
 	return false;

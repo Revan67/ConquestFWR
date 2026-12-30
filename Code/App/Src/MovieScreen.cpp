@@ -234,6 +234,11 @@ U32 __stdcall MovieScreen (Frame * parent, const char * filename)
 	{
 		GENDATA->FlushUnusedArchetypes();
 		MenuMovie * menu = new MenuMovie(parent, const_cast<char*>(filename));
+		if (!menu->video)
+		{
+			delete menu;
+			return 0;
+		}
 
 		menu->createViewer("\\GT_MOVIESCREEN\\MovieScreen", "GT_MOVIESCREEN", IDS_VIEWMOVIE);
 		menu->beginModalFocus();

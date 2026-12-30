@@ -23,7 +23,6 @@
 #include "DrawAgent.h"
 #include "IShapeLoader.h"
 #include "Sfx.h"
-#include "IInterfaceManager.h"
 #include <DSounds.h>
 
 #include <TComponent.h>
@@ -501,13 +500,7 @@ void MultiHotButton::draw (void)
 		{
 			U32 state;
 			
-			bool bFlash = INTERMAN->RenderHotkeyFlashing(hotkeyID);
-			
-			if (bHighlight)
-			{
-				state = GTHBSHP_MOUSE_FOCUS;
-			}
-			else if (bDisabled)
+			if (bDisabled)
 			{
 				state = GTHBSHP_DISABLED;
 			}
@@ -515,14 +508,6 @@ void MultiHotButton::draw (void)
 			{
 				state = GTHBSHP_NORMAL;
 				if (bAlert)
-					state = GTHBSHP_MOUSE_FOCUS;
-			}
-
-			if(bFlash)
-			{
-				if(state == GTHBSHP_MOUSE_FOCUS)
-					state = GTHBSHP_NORMAL;
-				else 
 					state = GTHBSHP_MOUSE_FOCUS;
 			}
 
@@ -537,31 +522,17 @@ void MultiHotButton::draw (void)
 //
 void MultiHotButton::setStatus (void)
 {
-	wchar_t buffer[256];
-	wchar_t ext[256];
 	char keytext[64];
+	wchar_t buffer[sizeof(szButtonText)/sizeof(wchar_t) + sizeof(keytext) + 12];
+	wchar_t ext[sizeof(buffer)/sizeof(wchar_t)];
 	wchar_t * ptr;
 	int len;
 
 	if (szButtonText[0])
 	{
-		ptr = szButtonText;
-		len = wcslen(ptr);
-		CQASSERT(len < 64);
-		memcpy(buffer, ptr, (len+1)*sizeof(*ptr));
+		wcsncpy(buffer, szButtonText, sizeof(szButtonText)/sizeof(wchar_t));
+		buffer[sizeof(szButtonText)/sizeof(wchar_t)] = 0;
 		
-	/*	if (hotkeyID != 0xFFFFFFFF && (ptr = wcschr(buffer, '!')) != 0)
-		{
-			int i;
-
-			wcscpy(ext, ptr+1);		// copy everything after the mark
-			len = HOTKEY->GetHotkeyText(hotkeyID, keytext, sizeof(keytext));
-			i = MultiByteToWideChar(CP_ACP, 0, keytext, len, ptr, sizeof(buffer)/sizeof(buffer[0]));
-			ptr += i;
-			wcscpy(ptr, ext);
-			CQASSERT(wcslen(buffer) < sizeof(buffer)/sizeof(buffer[0]));
-		}*/
-
 		if(bHasBuildCost)
 		{
 			wchar_t dollar[256];
@@ -639,10 +610,21 @@ void MultiHotButton::setStatus (void)
 		}
 		else
 		{
+			if (hotkeyID != 0xFFFFFFFF && (ptr = wcschr(buffer, '!')) != 0)
+			{
+				wcscpy(ext, ptr+1);
+				len = HOTKEY->GetHotkeyText(hotkeyID, keytext, sizeof(keytext));
+				ptr += MultiByteToWideChar(CP_ACP, 0, keytext, len, ptr, 128);
+				wcscpy(ptr, ext);
+			}
+
 			if ((ptr = wcschr(buffer, '#')) != 0)
 			{
-				ptr[0] = 0;
+				wcscpy(ext, ptr+1);
+				_ltow(numericValue, ptr, 10);
+				wcscat(ptr, ext);
 			}
+
 			STATUS->SetTextString(buffer, STM_TOOLTIP);
 		}
 	}

@@ -56,6 +56,8 @@ struct DACOM_NO_VTABLE Subtitle : public IEventCallback, ISubtitle
 	bool bBriefing;
 
 	COMPTR<IFontDrawAgent> fontAgent;
+	HFONT subtitleFont;
+	U32 fontScreenHeight;
 
 	Subtitle (void);
 
@@ -83,7 +85,8 @@ struct DACOM_NO_VTABLE Subtitle : public IEventCallback, ISubtitle
 
 	/* Subtitle methods */
 
-	void reloadFonts (bool bLoad);
+	void ensureFont (void);
+	void releaseFont (void);
 
 	void draw (void);
 
@@ -107,12 +110,14 @@ struct DACOM_NO_VTABLE Subtitle : public IEventCallback, ISubtitle
 Subtitle::Subtitle (void)
 {
 	soundHandle = 0;
+	subtitleFont = 0;
+	fontScreenHeight = 0;
 }
 //--------------------------------------------------------------------------//
 //
 Subtitle::~Subtitle (void)
 {
-	fontAgent.free();
+	releaseFont();
 }
 //--------------------------------------------------------------------------//
 //
@@ -125,8 +130,7 @@ void Subtitle::NewBriefingSubtitle(wchar_t * subtitle,U32 _soundHandle)
 		wcsncpy(textBuffer,subtitle+1,min(subtitle[0],1023));
 		textBuffer[min(subtitle[0],1023)] = 0;
 
-		if(!fontAgent)
-			reloadFonts(true);
+		ensureFont();
 
 		PANE pane;
 		pane.window = NULL;
@@ -149,8 +153,7 @@ void Subtitle::NewSubtitle(wchar_t * subtitle,U32 _soundHandle)
 		wcsncpy(textBuffer,subtitle+1,min(subtitle[0],1023));
 		textBuffer[min(subtitle[0],1023)] = 0;
 
-		if(!fontAgent)
-			reloadFonts(true);
+		ensureFont();
 
 		PANE pane;
 		pane.window = NULL;
@@ -168,6 +171,10 @@ void Subtitle::draw (void)
 {
 	if(soundHandle && DEFAULTS->GetDefaults()->bSubtitles && !CQFLAGS.bGamePaused)
 	{
+		ensureFont();
+		if (!fontAgent)
+			return;
+
 		bool bFrameLocked = (CQFLAGS.bFrameLockEnabled != 0);
 
 		if (bFrameLocked)
@@ -215,10 +222,16 @@ GENRESULT Subtitle::Notify (U32 message, void *param)
 	switch (message)
 	{
 	case CQE_START3DMODE:
-		reloadFonts(true);
+	case CQE_ENTERING_INGAMEMODE:
+		if (GetCurrentInterfaceRes() == IR_IN_GAME_RESOLUTION)
+			ensureFont();
+		break;
+	case CQE_ENTERING_FRONTENDMODE:
+		if (!soundHandle)
+			releaseFont();
 		break;
 	case CQE_END3DMODE:
-		reloadFonts(false);
+		releaseFont();
 		break;
 
 	case CQE_ENDFRAME:
@@ -235,22 +248,38 @@ GENRESULT Subtitle::Notify (U32 message, void *param)
 }
 //--------------------------------------------------------------------------//
 //
-void Subtitle::reloadFonts (bool bLoad)
+void Subtitle::ensureFont (void)
 {
-	if (bLoad)
+	const U32 screenHeight = (CQFLAGS.b3DEnabled && GetCurrentInterfaceRes() == IR_IN_GAME_RESOLUTION) ? SCREENRESY : 0;
+	if (fontAgent && fontScreenHeight == screenHeight)
+		return;
+
+	HFONT newFont = CQCreateFont(IDS_SUBTITLE_FONT, screenHeight == 0);
+	if (!newFont)
+		return;
+
+	COMPTR<IFontDrawAgent> newAgent;
+	CreateMultilineFontDrawAgent(0, newFont, RGB(255,255,255) | 0xFF000000, RGB(0,0,0), newAgent);
+	if (!newAgent)
 	{
-		HFONT hFont;
-		COLORREF pen, background;
-
-		pen			= RGB(255,255,255) | 0xFF000000;		
-		background	= RGB(0,0,0);
-		hFont = CQCreateFont(IDS_SUBTITLE_FONT);
-
-		CreateMultilineFontDrawAgent(0,hFont, pen, background, fontAgent);
+		DeleteObject(newFont);
+		return;
 	}
-	else
+
+	releaseFont();
+	subtitleFont = newFont;
+	fontAgent = newAgent;
+	fontScreenHeight = screenHeight;
+}
+//--------------------------------------------------------------------------//
+//
+void Subtitle::releaseFont (void)
+{
+	fontAgent.free();
+	if (subtitleFont)
 	{
-		fontAgent.free();
+		DeleteObject(subtitleFont);
+		subtitleFont = 0;
 	}
 }
 

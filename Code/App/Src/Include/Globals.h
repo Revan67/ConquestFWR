@@ -78,7 +78,7 @@ enum InterfaceRes
 #define DEF_ELAPSED_TIME  (8.0F / 30.0F)		// 26.6 msecs per update
 #define DEF_REALTIME_FRAMERATE (30.0F / 8)		// 3.75 world updates per second (independent of actual renders)
 #define RENDER_FRAMERATE 30.0F				// 30 fps
-#define RENDER_PERIOD (1.0F / 30.0F)
+#define RENDER_PERIOD (1.0 / 30.0)
 #define RGB_LOCAL  RGB(255,255,255)
 #define RGB_SHADOW RGB(111,218,249)
 #define RGB_GOLD RGB(216,201,20) 

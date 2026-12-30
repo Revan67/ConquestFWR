@@ -2578,7 +2578,7 @@ bool ObjectComm::determineCursorModeNotHighlightingSelected (IBaseObject * selec
 	{
 		OBJPTR<IJumpGate> jump;
 		hTarget.obj->QueryInterface(IJumpGateID,jump);
-		if (jump->IsJumpAllowed() && (jump->PlayerCanJump(playerID) || selectedIgnoreJump(selected)))
+		if (jump->IsJumpAllowed() && jump->PlayerCanJump(playerID))
 		{
 			if (localGlobalState == GS_SPECIAL_STATE && caps.probeOk)
 			{
@@ -2702,8 +2702,7 @@ bool ObjectComm::determineCursorModeNotHighlightingSelected (IBaseObject * selec
 	{
 		if ((hTarget->mObjClass == M_HEAVYREFINERY || hTarget->mObjClass == M_REFINERY || 
 			hTarget->mObjClass == M_COLLECTOR|| hTarget->mObjClass == M_SUPERHEAVYREFINERY || 
-			hTarget->mObjClass == M_OXIDATOR|| hTarget->mObjClass == M_GREATER_COLLECTOR ||
-			hTarget->mObjClass == M_COALESCER) && MGlobals::AreAllies(hTarget->playerID,playerID))
+			hTarget->mObjClass == M_OXIDATOR|| hTarget->mObjClass == M_GREATER_COLLECTOR) && MGlobals::AreAllies(hTarget->playerID,playerID))
 		{
 			MPart part = selected;
 			if (part->supplies != 0)
@@ -3389,16 +3388,14 @@ void ObjectComm::handleAttack (bool bSpecial, S32 x, S32 y, WPARAM wParam)
 		return;
 	}
 
-//this is no longer true, plents are not weapon targets but can be targeted ??? -tom
-//	VOLPTR(IWeaponTarget) wpnTarget = target;		// make sure the target can be targeted
-//	if (wpnTarget==0)
-//		return;
+	VOLPTR(IWeaponTarget) wpnTarget = target;
+	if (wpnTarget==0)
+		return;
 	Vector vec = target->GetPosition();
 	MISSION_DATA::M_CAPS matchCaps;
 	memset(&matchCaps, 0, sizeof(matchCaps));
 	matchCaps.attackOk = true;
 	matchCaps.admiralOk = true;
-	matchCaps.synthesisOk = true;
 	MPart gunboat = findBestSpeaker(selected, matchCaps);
 
 	if (bSpecial == false)

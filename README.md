@@ -1,369 +1,191 @@
-# Conquest: Frontier Wars — Retail Restoration
+# Conquest: Frontier Wars Restoration
 
-This project restores the officially released **Conquest: Frontier Wars** development source so
-the 2001 game can build and run on modern Windows with Visual Studio 2022.
+ConquestFWR is a community effort to bring the 2001 Windows game back to a buildable,
+playable state. The released development source came from the unfinished sequel,
+*Conquest: Vyrium Uprising* (CQ2). The original game's behavior, campaign interfaces
+and data formats guide the restoration. The current client uses Direct3D 9 on Win32.
 
-The released code is not the exact retail source tree. It is a later development snapshot for the
-unshipped sequel, commonly identified in the code as **CQ2** or **Conquest: Vyrium Uprising**.
-Retail data and media are therefore being matched against a codebase containing changed binary
-layouts, object IDs, renderer paths, and unfinished sequel features.
+**Status — stabilization.** Both Debug and Final are test builds. Final is the name of
+the optimized configuration. Campaign 1, rendering and save compatibility still need
+testing. Bring your own retail installation and use disposable test copies.
 
-The project has two ordered goals:
+> **Modified Program Derivative.** Revan67's [dated changes](MODIFICATIONS.md) are
+> distributed non-commercially. The entire work and every recipient are subject to
+> the exact terms of the [Fever Pitch Studios source license](Conquest%20Source%20License.txt)
+> (December 2013), including its warranty and liability provisions. Read the
+> [distribution policy and unresolved provenance questions](LEGAL.md) before sharing a copy.
 
-1. Restore the game as closely as practical to shipped retail behavior.
-2. Modernize the renderer, platform code, and supporting systems only after the retail baseline is
-   stable and measurable.
+[Build](#build-from-source) · [Configure](#prepare-two-test-copies) · [Deploy](#deploy-and-run) ·
+[Test](#test-the-first-mission) · [Contribute](#contributing)
 
-Modification notice: this is a modified version of the Program. The modern build conversion,
-retail-restoration work, diagnostics, and documentation are community modifications by Revan67,
-principally dated 2022-12-25 and 2026-03-25 through 2026-08-30. The entire Program Derivative is
-released solely under the exact terms of the Fever Pitch Studios source license. See
-[MODIFICATIONS.md](MODIFICATIONS.md) for the prominent modification record and
-[LEGAL.md](LEGAL.md) for the repository's compliance and interoperability policy.
+## Build from source
 
-## Current status
+Use Windows 10 or 11 with 32-bit application support. Start from a Git clone. The build
+and deployment scripts use the current Git revision and a fingerprint of the checkout.
+A downloaded source ZIP lacks that revision information.
 
-Last verified: **2026-08-30**
+| Requirement | What to install or check |
+| --- | --- |
+| Visual Studio 2022 | Desktop development with C++, v143 x86 tools and a Windows SDK. The script checks the standard Enterprise, Professional, Community and Build Tools paths. |
+| Git for Windows | Make `git` available in PowerShell. |
+| Python 3 | Install the Windows `py` launcher. The Globals project uses [xmiff2](Tools/xmiff2/xmiff2.py) to compile game data. |
+| DirectX SDK, June 2010 | Put `DXSDK` beside the checkout. [Directory.Build.props](Directory.Build.props) uses `..\DXSDK\Include` and `..\DXSDK\Lib\x86`. |
 
-| Area | Status |
-|---|---|
-| VS2022 Win32 build | **Working** — Debug and Final rebuild successfully |
-| Retail campaign DLLs | **Working** — all 18 build, verify, and deploy together |
-| Startup and mission loading | **Working**, with repeated-launch soak still required |
-| Ship movement and path completion | **Fixed and runtime-confirmed** |
-| Ship model orientation and combat facing | **Fixed and runtime-confirmed** |
-| Opening Mission 1 combat progression | **Fixed and runtime-confirmed** |
-| HQ/platform construction crash | **Fixed and runtime-confirmed** |
-| Combat renderer lighting crash | **Fixed and runtime-confirmed** |
-| Completed platform textures | **Fixed and runtime-confirmed** |
-| Explosion mesh splitting | **Stabilized**, broader combat soak required |
-| Mission 1 final-wave progression | **Fix deployed**, runtime retest pending |
-| Projectile and engine-light transforms | **Open** — effects are offset or fire along the wrong axis |
-| Planet rendering | **Partial** — geometry works; diffuse/depth behavior remains wrong |
-| Refinery/shipyard transient materials | **Open** — some active construction meshes sample wrong textures |
-| Remaining retail schema differences | **Approximately 11**, down from 37 |
-| UI parity | **Partial** — several layout and information-panel differences remain |
-| Modern renderer/codebase | **Not started as the primary line of work** |
+For example, if the checkout is `D:\src\ConquestFWR`, the header should be at
+`D:\src\DXSDK\Include\d3dx9.h`. Check for `d3dx9.lib`, `d3dx9d.lib` and `DxGuid.lib` in
+the x86 library directory. If the SDK installer reports `S1023`, you can extract just the
+headers and libraries from your SDK package with 7-Zip. From the checkout root, run
+`7z x C:\Downloads\DXSDK_Jun10.exe -o".." "DXSDK/Include/*" "DXSDK/Lib/*"`.
+The runtime dependencies below must be installed separately.
 
-Mission 1 currently reaches and survives combat, advances to the Fabricator, constructs the HQ and
-other available orbital structures, builds ships, and survives later combat waves. The immediate
-test target is the final Tau Ceti wave: after its last Mantis ship dies, the mission should advance
-to the beacon-recovery objective.
-
-For a detailed working-state handoff, see [HANDOFF.md](HANDOFF.md). For acceptance testing, see
-[RETAIL_TEST_MATRIX.md](RETAIL_TEST_MATRIX.md).
-
-## What the source release does and does not provide
-
-The source release contains enough material to rebuild the game executable, application DLLs,
-engine modules, data-schema generator, and all 18 retail campaign modules. The project is not
-blocked merely because the source came from a development branch.
-
-What it does **not** provide is the complete set of retail media assets. A legitimate retail
-installation is still required to run the rebuilt code because music, video, textures, meshes,
-missions, and other shipped content are not duplicated in this repository.
-
-The practical restoration problem is compatibility:
-
-- Retail `.db` files must be parsed with retail-compatible structure layouts and enum values.
-- Campaign DLLs and `Mission.dll` share a decorated C++ ABI and must be built/deployed together.
-- CQ2 rendering paths sometimes interpret retail meshes and materials differently.
-- Modern wrappers and worker threads expose races that were rarely encountered in the original
-  single-threaded runtime environment.
-
-Retail binaries, resources, and observed behavior are treated as the authority whenever the
-development source disagrees with shipped data.
-
-## Requirements
-
-- Windows 10 or Windows 11 with 32-bit application support.
-- Visual Studio 2022 with the **Desktop development with C++** workload.
-- Python 3 with the Windows `py` launcher. It replaces the original 16-bit XMIFF build utility.
-- DirectX SDK (June 2010), extracted beside the repository as `DXSDK`.
-- DirectX 9 runtime components.
-- A retail installation of Conquest: Frontier Wars for runtime media.
-- MFC for Visual Studio 2022 only if building the separate map editor.
-
-### DirectX SDK setup
-
-Installing `DXSDK_Jun10.exe` often fails with error `S1023` on modern systems containing newer
-Visual C++ redistributables. Do not remove system redistributables. Extract the SDK instead:
-
-```text
-7z x DXSDK_Jun10.exe -o"<repository-parent>" "DXSDK/Include/*" "DXSDK/Lib/*"
-```
-
-`Directory.Build.props` resolves the SDK at `..\DXSDK` relative to this repository. The important
-files are `Include\d3dx9.h`, `Lib\x86\d3dx9.lib`, `d3dx9d.lib`, and `DxGuid.lib`.
-
-## Build and run
-
-Use the supported root-level entry points:
-
-```bat
-build-debug.cmd
-build-final.cmd
-```
-
-Both commands perform a full Win32 rebuild of:
-
-- engine renderer modules and their dependencies;
-- `Conquest.exe`, `Globals.dll`, `Mission.dll`, `Trim.dll`, and `ZBatcher.dll`;
-- all 18 retail campaign modules: `SCRIPT01`–`SCRIPT16`, `Mantis_T`, and `Sol_T`.
-
-The wrapper verifies required outputs, deploys them to the selected retail installation, and
-compares SHA-256 hashes so a successful message cannot conceal a stale deployed DLL.
-
-The default local destinations are:
-
-- Debug: `D:\Games\GOG\Conquest Frontier Wars`
-- Final: `D:\Games\GOG-Final\Conquest Frontier Wars`
-
-Override the destination or disable deployment:
+**Keep `-NoDeploy` on both build commands.** Without it the build also replaces files in
+the configured game directory. Run the wrappers one at a time in PowerShell from the
+checkout root. Stop on the first error.
 
 ```powershell
-.\Build-Conquest.ps1 -Configuration Debug -NoDeploy
-.\Build-Conquest.ps1 -Configuration Final -DeployDirectory 'D:\Games\Another CFW Test'
+.\build-debug.cmd -NoDeploy
+if ($LASTEXITCODE) { throw 'Debug build failed' }
+
+.\build-final.cmd -NoDeploy
+if ($LASTEXITCODE) { throw 'Final build failed' }
 ```
 
-Launch through the wrappers so the process starts in the retail installation directory:
+[Build-Conquest.ps1](Build-Conquest.ps1) rebuilds the foundation libraries and engine,
+the application and its DLLs, and 18 campaign modules (`SCRIPT01`–`SCRIPT16`, `Mantis_T`,
+`Sol_T`). Debug uses Debug dependencies. Final uses Release engine and campaign projects.
+Check `Build-Manifests\Debug-latest.json` and `Build-Manifests\Final-latest.json` for the
+revision and artifact hashes. Building just `Conquest.sln` skips parts of this sequence.
 
-```bat
-run-debug.cmd
-run-final.cmd
+## Prepare two test copies
+
+1. Copy a lawfully obtained, working retail installation to two **separate** directories
+   outside the checkout. Keep the original game and saves untouched. Use a fresh test
+   profile and separate test saves for each configuration. Keep the game archives,
+   missions, music, movies, configuration and the installation's own `binkw32.dll`.
+2. Check the x86 Visual C++ runtime and DirectX 9 components. Both builds need
+   `d3dx9_43.dll`. Debug also needs the SDK's **debug** runtime, `d3dx9d_43.dll`.
+   Final engine modules use `VCRUNTIME140.dll`. Use the appropriate runtime installers.
+3. Edit the **copy's** `Conquest.ini` in each directory. Start from the installed retail
+   file. The development INI under `Code\App\Src` has different DLL paths and renderer
+   settings. Deployment preserves the destination INI.
+
+In `[Libraries]`, insert `DLL\TextureManager.dll` immediately after `DLL\TextureLibrary.dll`.
+After `DLL\VertexBufferManager.dll`, add the following entries in order. Keep existing
+entries and avoid duplicates.
+
+```ini
+DLL\StringTable.dll
+DLL\MaterialManager.dll
+DLL\VideoSystem.dll
+DLL\ParticleEffect.dll
+DLL\MeshManager.dll
 ```
 
-The working directory matters. Launching from an unrelated command prompt can make the game fail
-to locate `Conquest.ini` even when the executable itself is valid.
+In `[System]`, keep `IRenderPipeline = Rend0`. After `VertexBufferManager` add these
+interfaces in order.
 
-### Solutions and configurations
-
-- `Code/App/Src/Conquest.sln` builds the main application using `Debug | Win32` or
-  `Final | Win32`.
-- `Code/App/Src/Scripts/ConquestCampaign.sln` builds exactly the retail campaign set using
-  `Debug | Win32` or `Release | Win32`.
-- The root build wrapper maps campaign Debug to application Debug and campaign Release to
-  application Final, preventing mixed import libraries.
-
-Always use **Rebuild**, not an incremental Build. Legacy tracked intermediates, resource steps,
-and precompiled-header behavior can otherwise make MSBuild reuse stale output. Building only
-`Conquest.vcxproj` is also unsafe because it consumes sibling import libraries without rebuilding
-the corresponding DLL projects.
-
-Debug keeps `CQASSERT` and `CQBOMB` active; they intentionally execute `int 3`. Final defines
-`FINAL_RELEASE` and is the closer retail-parity configuration. They are configurations, not Git
-branches.
-
-The application projects must remain on the static `/MT` runtime while DACOM/COMHeap owns the
-game heap. Switching them to `/MDd` creates incompatible allocation paths.
-
-## Restoration principles
-
-### Retail first, modernization second
-
-CQ2 additions are not automatically improvements. If an unshipped feature changes retail data
-layout or behavior, the retail path is restored first. Modernization should later occur on a
-separate line of work with parity tests available to expose regressions.
-
-### Measure layout, not only size
-
-A `sizeof` assertion cannot prove a structure is correct. Two opposite layout errors can cancel
-and leave the final size unchanged. That exact failure broke ship movement: a 32-byte-short
-mission-data block was masked by 32 bytes of unrelated CQ2 fields elsewhere in the structure.
-
-Important layouts therefore use field-offset and end-of-structure invariants in addition to size
-checks. The parser schema embedded in the shipped retail `Globals.dll` is the primary source for
-archetype layout.
-
-### Keep ABI-linked modules together
-
-Campaign scripts import decorated C++ symbols from `Mission.dll` and `Trim.dll`. A symbol can keep
-the same name while a referenced structure changes size, so successful linking alone is not proof
-of ABI safety. Critical cross-module types have compile-time size guards, and the complete retail
-campaign is rebuilt and deployed with the engine.
-
-The current ABI audit accounts for 153 imported `Mission.dll` symbols and two imported `Trim.dll`
-symbols. Re-runnable checks are under `Tools/abicheck`.
-
-## Major fixes completed
-
-### Retail object IDs and Mission 1 progression
-
-The sequel source inserted new values throughout `M_OBJCLASS`, shifting every later retail object
-ID. Retail Mantis frigates arrived as class 73 while the source compared them with class 90, so
-destruction events could not update the intended campaign state. Retail values `0..110` are now
-preserved exactly, sequel-only values follow the retail sentinel, and critical IDs have compile-
-time guards.
-
-Mission 1's later combat counter could also become stale or underflow when construction waves
-overlapped the final attack. The final Tau Ceti step now derives the counter from live local Mantis
-frigates/scout carriers and guards zero before decrementing it.
-
-### Ship movement and model orientation
-
-Retail stores the complete 72-byte `MISSION_DATA` inside ship archetypes. The development source
-substituted a 40-byte `MISSION_DATA_BIN` and later masked the size deficit with fabricated rocking
-fields. `dynamicsData` was consequently read from the wrong offset and could produce a negative
-`maxAngVelocity`, forcing a nonzero turn every frame and preventing path completion.
-
-The retail layout and offset guards are restored. Ships now move, complete paths, stop, face their
-targets, and render level with the authored bow pointing forward. The visual model-axis correction
-is applied through the renderer so the gameplay/physics transform remains planar.
-
-### Explosion and debris stability
-
-Explosion splitting previously reached mesh nodes without valid vertex bindings, wrote past
-fixed-size split buffers on unsuitable meshes, and could destroy child engine instances twice when
-debris expired. MeshInfo bindings are restored, incomplete/unsafe meshes are rejected before
-splitting, ownership is normalized before destruction, and extreme angular debris velocity is
-bounded.
-
-The fixes have survived representative combat and multiple destroyed ships. Broader soak testing
-is still required before treating the entire explosion system as closed.
-
-### HQ/platform construction crash
-
-A placement shadow could initialize a shared renderer array with fewer children than the completed
-platform. Constructing the Mission 1 HQ then indexed beyond that array. Completed objects now grow
-undersized shared arrays and bind every actual mesh child safely. HQ construction, all other
-available structures, and ship production have completed successfully in runtime testing.
-
-### Combat lighting crash
-
-The D3D renderer stored four selected lights locally but searched for a key light using an enabled
-count of up to eight. An out-of-range selection copied a full `D3DLIGHT9` over the stack frame. All
-selection and key-light loops are now bounded to local/shader capacity, zero capacity cannot
-underflow, and the enabled-light list is bounded in Final builds as well as Debug.
-
-### Startup allocator race
-
-Modern Direct3D wrappers may create worker threads while engine DLLs are attaching. Their CRT
-bookkeeping can allocate through the shared DACOM heap concurrently. The main game heap now enables
-DACOM's existing multithreaded path. A complete mission run has passed since the fix; repeated rapid
-launch/exit testing remains on the acceptance list.
-
-### Retail rendering path restoration
-
-Completed orbital platforms now render through the retained retail engine-instance path, fixing
-their black/white and unrelated striped materials. Planets use the same path and are visible again,
-but their diffuse texture and depth interaction with the far side of the orbital ring remain open.
-
-## Current priority queue
-
-1. Retest the Mission 1 final-wave live-count fix through the beacon-recovery transition.
-2. Correct the shared hardpoint/effect axis used by projectile direction and engine lights.
-3. Restore planet diffuse material and depth/occlusion behavior.
-4. Fix refinery and shipyard active-construction material binding.
-5. Perform repeated startup testing and broader explosion/debris combat soak.
-6. Resolve the remaining retail schema differences, led by `BT_FLAGSHIP_DATA`.
-7. Restore retail cinematic paths and finish the smaller UI-parity issues.
-8. Begin renderer/code modernization only after Priority 1 has a stable test baseline.
-
-## Debugging and evidence
-
-### Crash capture
-
-`run-debug-capture.cmd` launches the Debug build with crash capture enabled. Local dumps are kept
-under `CrashDumps` and intentionally ignored by Git because a single dump can be several gigabytes.
-`Tools/analyze_minidump.py` provides a repeatable first-pass analysis.
-
-When recording a crash, retain:
-
-- build configuration and binary timestamps;
-- mission/save and reproduction steps;
-- call stack or minidump;
-- the deployed binary hashes;
-- a Time Travel Debugging trace when the reproduction is short enough.
-
-### Time Travel Debugging
-
-TTD is particularly useful for old stateful code where the visible failure occurs long after the
-corrupting write. Useful lessons from this restoration:
-
-- `L<n>` debugger counts are hexadecimal; use `L0n12` for twelve decimal elements.
-- Prefer named fields (`dt Type address field`) over copied offsets.
-- Query a full trace rather than logging only the first N calls, which usually samples mission
-  loading instead of steady-state gameplay.
-- Archive matching PDBs with traces; rebuilding makes old source-level symbol results unreliable.
-- Do not interrupt large trace indexing. A partial index is normally unusable.
-
-### Retail schema
-
-The shipped retail `Globals.dll` contains a `PARSER` resource holding the authoritative `data.i`
-schema. Compare it with generated `Code/App/Src/data.i`, but edit the corresponding headers under
-`Code/App/DInclude`; `data.i` is generated output.
-
-## Repository layout
-
-```text
-Code/
-  App/
-    DB/                 Development-source database files
-    DInclude/           Shared data/ABI declarations and parser source of truth
-    Src/                Main executable and application DLL sources
-      Scripts/          All campaign sources and ConquestCampaign.sln
-  Editor/               Separate MFC map editor
-  Libs/
-    Include/            Shared engine headers and compatibility headers
-    Src/                DACOM, renderer, MeshManager, and other engine sources
-    Static/             Engine import/static libraries
-    ExplicitDLL/        Explicitly loaded runtime engine modules
-    ImplicitDLL/        DACOM runtime
-
-Tools/
-  abicheck/             Campaign/Mission decorated-symbol checks
-  analyze_minidump.py   Repeatable minidump summary tool
-  read_gendata.py       Database/archetype inspection utility
-  retail_gametypes.h    Retail structure-layout reference
-  xmiff2/               Python replacement for the legacy XMIFF data compiler
-
-Build-Conquest.ps1      Supported full build, verification, and deployment wrapper
-HANDOFF.md              Detailed current engineering state
-RETAIL_TEST_MATRIX.md   Retail-parity acceptance ledger
+```ini
+IStringTable
+IVideoSystem
+IMaterialManager
+IParticleManager
+IMeshManager
+ITManager
 ```
 
-## Legal and compliance
+The tested `[Video]` settings use `GDI = on` for Debug and `GDI = off` for Final.
 
-The controlling license is the unmodified
-[Public License for Conquest: Frontier Wars Program and Source Code](Conquest%20Source%20License.txt),
-copyright Fever Pitch Studios, December 2013. This repository is a **Program Derivative**, is
-non-commercial, and is conveyed as a whole solely under that license's exact terms. The license is
-revocable and prohibits payment, donations, expenses, gratuities, usage fees, or any other
-consideration in exchange for the Program, a Program Derivative, warranty, or support.
+## Deploy and run
 
-Every source or binary distribution must include, conspicuously and intact:
+Close the game. Set these example paths to the two copies you prepared. Check the
+destinations before running the commands. Deployment replaces binaries in the game
+root, `DLL` and `Scripts` and copies the notices, launchers and build manifest.
 
-- `Conquest Source License.txt`, including its warranty and liability notices;
-- [MODIFICATIONS.md](MODIFICATIONS.md), identifying the date and author of modifications; and
-- a prominent statement that the entire Program Derivative and every recipient are subject to the
-  exact same license terms.
+```powershell
+$debugDir = 'D:\CFW-Test\Debug'
+$finalDir = 'D:\CFW-Test\Final'
 
-[LEGAL.md](LEGAL.md) contains the full release checklist, third-party-material policy, and the
-narrow rules for compatibility research. In short, retail comparison is limited to functional
-facts needed for interoperability with a lawfully obtained copy. Do not commit or distribute retail
-executables, extracted retail media, disassembly/decompiler output, access-control keys, or
-circumvention tools. The project neither authorizes nor requires bypassing copy protection.
+.\deploy-debug.cmd -DeployDirectory $debugDir
+if ($LASTEXITCODE) { throw 'Debug deployment failed' }
 
-`LEGAL.md`, this summary, and the modification record are notices and project procedures only. They
-do not amend, replace, or add terms to the Fever Pitch Studios license. If any summary conflicts
-with the license, the license controls. This is a good-faith compliance policy, not legal advice or
-a guarantee that every historical file has sufficient third-party redistribution rights.
+.\deploy-final.cmd -DeployDirectory $finalDir
+if ($LASTEXITCODE) { throw 'Final deployment failed' }
+```
+
+[Deploy-Conquest.ps1](Deploy-Conquest.ps1) checks the revision, build inputs and
+artifact hashes before copying, then verifies the copies. Check `build-manifest.json`
+in each destination. Changes to documentation and other non-ignored files can invalidate
+the fingerprint. Rebuild the affected configuration if the inputs have changed.
+
+For a custom directory, start the game with that directory as its working directory.
+Use `$finalDir` for the second test after closing Debug. Run one client at a time.
+
+```powershell
+$gameDir = $debugDir
+Start-Process -FilePath (Join-Path $gameDir 'Conquest.exe') -WorkingDirectory $gameDir
+```
+
+The supplied launchers always use the fixed paths below, even when copied to a custom
+directory. These are also the default deployment destinations if you omit `-DeployDirectory`.
+
+| Launcher | Fixed directory |
+| --- | --- |
+| `.\run-debug.cmd` | `D:\Games\GOG\Conquest Frontier Wars` |
+| `.\run-final.cmd` | `D:\Games\GOG-Final\Conquest Frontier Wars` |
+
+### Troubleshooting
+
+| Symptom | First check |
+| --- | --- |
+| Build reports that `DACOM.lib` was not refreshed | If you reused an older checkout, move the old `DACOM.lib` and `DACOM.exp` out of `Code\Libs\Static\debug` or `release` for that configuration. Rerun the full build so MSBuild can record its own outputs. |
+| PowerShell reports an unexpected `off` or `\|\|` | Run the `.cmd` file by name. Its contents use Command Prompt syntax. |
+| Can't open `Conquest.ini` or a game archive | Check the working directory and confirm the test copy contains the installed game's data. |
+| Missing material manager or texture interface | Check the DLLs in the deployed `DLL` folder and the matching registrations in both INI sections. |
+| Debug fails before the menu while Final starts | Check for the x86 `d3dx9d_43.dll` debug runtime. |
+| The launcher returns immediately | Close any running Conquest instance before starting another. Check the launcher's fixed directory. |
+
+## Test the first mission
+
+Start a fresh Terran campaign in each configuration. Use the same difficulty, speed,
+camera and zoom when comparing with the original game. Record each result separately.
+
+| Check | What to look for |
+| --- | --- |
+| Briefing | Let the whole sequence play. A Debug playtest showed an incomplete briefing and an invisible flagship. |
+| Transition | Confirm the mission reaches the first controllable frame. A Final playtest closed after the briefing. The cause is still open. |
+| Gameplay | Locate and select the opening ship, issue a move order and check the HUD, effects and construction preview. |
+| Save and reload | Use a new test slot, quit, relaunch the same build and reload. Compatibility with old retail saves remains unverified. |
+
+For a useful bug report, include the configuration, Git revision from the installed
+manifest, Windows version, mission, first visible difference and steps to reproduce.
+Distinguish a skipped briefing from a complete one. Keep saves, dumps, traces and
+personal paths private.
+
+## Source guide
+
+| Path | Purpose |
+| --- | --- |
+| [Code/App/Src](Code/App/Src) | Game systems, interface, networking and application DLLs |
+| [Code/App/Src/Scripts](Code/App/Src/Scripts) | Campaign projects and mission scripts |
+| [Code/App/DInclude](Code/App/DInclude) | Data declarations shared with the game |
+| [Code/Libs](Code/Libs) | Engine, renderer, shared headers and libraries |
+| [Code/Editor](Code/Editor) and [Tools/ShapeEdit](Tools/ShapeEdit) | Separate editor projects outside the game build. Game Editor needs MFC and has known toolbar and viewport issues. |
+
+[Conquest Source Readme.txt](Conquest%20Source%20Readme.txt) preserves the original
+development notes. Use the build steps above for the current projects.
 
 ## Contributing
 
-Contributions are welcome when they follow the project order of operations:
+- Start with a reproducible retail comparison. Explain the first difference and how
+  the proposed change can be tested in each configuration.
+- Check file layouts and campaign DLL calling conventions before changing shared types.
+  A matching export name alone cannot establish binary compatibility.
+- Rebuild both configurations and the campaign set. State which gameplay checks ran.
+- Include the author, date and scope in [MODIFICATIONS.md](MODIFICATIONS.md). Keep
+  private notes, generated output and separately obtained game content out of commits.
+- Follow [LEGAL.md](LEGAL.md). Preserve the original copyright, license, no-warranty
+  and liability notices. Do not seek payment, donations or other consideration for
+  the Program, its derivatives, distribution, warranty or support.
 
-- establish retail evidence before changing behavior;
-- explain binary-layout or ABI reasoning explicitly;
-- add or update a reproducible test where practical;
-- rebuild Debug and Final plus the complete retail campaign set;
-- do not add retail media, crash dumps, local tool installations, or other large generated files;
-- identify the author and date of modifications in [MODIFICATIONS.md](MODIFICATIONS.md);
-- document the provenance and license of every new third-party dependency or binary; and
-- keep all work non-commercial and follow [LEGAL.md](LEGAL.md) and the controlling source license.
-
-## Acknowledgements
-
-- Fever Pitch Studios for releasing the development source.
-- The original Conquest: Frontier Wars development and publishing teams.
-- The Conquest modding community for preserving documentation, tools, and knowledge of the game.
+Thanks to Fever Pitch Studios for releasing the development source, to the original
+game's developers and publishers, and to the community preserving Conquest.

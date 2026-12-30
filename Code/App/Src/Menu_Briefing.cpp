@@ -26,10 +26,7 @@
 
 #include <Streamer.h>
 #include <DMenuBriefing.h>
-#include <stdio.h>
 
-static FILE *g_brf_f = NULL;
-#define BRF_LOG(s) do { if(!g_brf_f) g_brf_f=fopen("debug/briefing_diag.txt","w"); if(g_brf_f){fputs((s),g_brf_f);fflush(g_brf_f);} } while(0)
 
 #define NUM_CELLS 12
 #define NUM_ANIM  4
@@ -221,8 +218,8 @@ U32 MenuBriefing::PlayAnimatedMessage (const CQBRIEFINGITEM & item)
 	checkFreeSlot(item.slotID);
 	bKeepCellImage[item.slotID] = item.bContinueAnimating;
 
-    streamID[item.slotID] = SOUNDMANAGER->PlayAnimatedMessage(item.szFileName, item.szTypeName,
-															  REAL2IDEALX(rcComm[item.slotID].left), REAL2IDEALY(rcComm[item.slotID].top));
+	streamID[item.slotID] = SOUNDMANAGER->PlayAnimatedMessage(item.szFileName, item.szTypeName,
+		data.rcComm[item.slotID].left, data.rcComm[item.slotID].top);
 
 	// get the pointer to the animation in the message
 	if (bKeepCellImage[item.slotID] && streamID[item.slotID])
@@ -259,8 +256,8 @@ U32 MenuBriefing::PlayAnimation (const CQBRIEFINGITEM & item)
 	bKeepCellImage[item.slotID] = true;
 
 	strncpy(adata.animateType, item.szTypeName, sizeof(adata.animateType));
-	adata.xOrigin = REAL2IDEALX(rcComm[item.slotID].left);
-	adata.yOrigin = REAL2IDEALY(rcComm[item.slotID].top);
+	adata.xOrigin = data.rcComm[item.slotID].left;
+	adata.yOrigin = data.rcComm[item.slotID].top;
 	adata.bFuzzEffect = false;
 
 	anim->InitAnimate(adata, this, NULL, 0); 
@@ -319,7 +316,8 @@ void MenuBriefing::checkFreeSlot (U32 slotID)
 //
 void MenuBriefing::onUpdate (U32 dt)
 {
-	ELAPSED_TIME = SINGLE(dt) / 1000;
+	// Retail multiplies the unsigned tick count by a single-precision constant.
+	ELAPSED_TIME = SINGLE(double(dt) * 0.001f);
 	REALTIME_FRAMERATE = (ELAPSED_TIME > 0) ? (1 / ELAPSED_TIME) : 4;
 	MISSION->Update();
 
@@ -520,19 +518,12 @@ void MenuBriefing::onButtonPressed (U32 buttonID)
 			if (bStarted) break;
 			bStarted = true;
 			// start the mission
-			BRF_LOG("IDS_START: before PlayMusic\n");
 			MUSICMANAGER->PlayMusic("Battle_loading.wav", false);
-			BRF_LOG("IDS_START: before flush\n");
 			flush();	// flush needed before switching to 3D mode.  Jason was here, he knows this now...
-			BRF_LOG("IDS_START: before enableLowLatencyStreaming(false)\n");
 			enableLowLatencyStreaming(false);
-			BRF_LOG("IDS_START: before SetVisible(false)\n");
 			SetVisible(false);
-			BRF_LOG("IDS_START: before ChangeInterfaceRes\n");
 			ChangeInterfaceRes(IR_IN_GAME_RESOLUTION);
-			BRF_LOG("IDS_START: before Reload\n");
 			MISSION->Reload();
-			BRF_LOG("IDS_START: after Reload\n");
 			endDialog(1);
 			break;
 
@@ -570,7 +561,6 @@ Frame * __stdcall CreateMenuBriefing ()
 //
 U32 __stdcall DoMenu_Briefing (Frame * parent, const char * szFileName)
 {
-	MUSICMANAGER->PlayMusic(NULL);
 	MenuBriefing * menu = new MenuBriefing(parent, szFileName);
 
 	menu->createViewer("\\GT_BRIEFING\\MenuBriefing", "GT_BRIEFING", IDS_VIEWBRIEFING);

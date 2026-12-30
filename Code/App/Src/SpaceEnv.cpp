@@ -132,8 +132,6 @@ struct DACOM_NO_VTABLE SpaceEnvironment : public IEventCallback, IBackground, IV
 
 	void TestVertexBuffer(Mesh * mesh, U32 fg_cnt);
 
-	void sortMesh(Mesh *mesh);
-
 	/* IBackground methods */
 
 	void LoadBackground (char * filename,U32 systemID);
@@ -454,114 +452,6 @@ void SpaceEnvironment::TestVertexBuffer(Mesh * mesh, U32 fg_cnt)
 }
 //--------------------------------------------------------------------------//
 //
-Mesh * sortMeshPtr = NULL;
-FaceGroup *sortFG = NULL;
-
-int faceZComp( const void *arg1, const void *arg2 )
-{
-	int * index1 = (int*)arg1;
-	int * index2 = (int*)arg2;
-	SINGLE z1_0 = sortMeshPtr->object_vertex_list[sortMeshPtr->vertex_batch_list[index1[0]]].z;
-	SINGLE z1_1 = sortMeshPtr->object_vertex_list[sortMeshPtr->vertex_batch_list[index1[1]]].z;
-	SINGLE z1_2 = sortMeshPtr->object_vertex_list[sortMeshPtr->vertex_batch_list[index1[2]]].z;
-	SINGLE z1 = __min(z1_0,z1_1);
-	z1 = __min(z1,z1_2);
-
-	SINGLE z2_0 = sortMeshPtr->object_vertex_list[sortMeshPtr->vertex_batch_list[index2[0]]].z;
-	SINGLE z2_1 = sortMeshPtr->object_vertex_list[sortMeshPtr->vertex_batch_list[index2[1]]].z;
-	SINGLE z2_2 = sortMeshPtr->object_vertex_list[sortMeshPtr->vertex_batch_list[index2[2]]].z;
-	SINGLE z2 = __min(z2_0,z2_1);
-	z2 = __min(z2,z2_2);
-	if(z1 < z2)
-		return -1;
-	else if(z1 == z2)
-		return 0;
-	return 1;
-}
-//--------------------------------------------------------------------------//
-//
-int groupZComp( const void *arg1, const void *arg2 )
-{
-	FaceGroup * fg1 = (FaceGroup *)arg1;
-	FaceGroup * fg2 = (FaceGroup *)arg2;
-	SINGLE fg1Z = 0;
-	bool bHasZ = false;
-	for (int i=0;i<fg1->face_cnt;i++)
-	{
-		U32 ref[3];
-		
-		ref[0] = sortMeshPtr->vertex_batch_list[fg1->face_vertex_chain[i*3]];
-		ref[1] = sortMeshPtr->vertex_batch_list[fg1->face_vertex_chain[i*3+1]];
-		ref[2] = sortMeshPtr->vertex_batch_list[fg1->face_vertex_chain[i*3+2]];
-		
-		SINGLE z0,z1,z2;
-		z0 = sortMeshPtr->object_vertex_list[ref[0]].z;
-		z1 = sortMeshPtr->object_vertex_list[ref[1]].z;
-		z2 = sortMeshPtr->object_vertex_list[ref[2]].z;
-		SINGLE minZ = __min(z0,z1);
-		minZ = __min(minZ,z2);
-		
-		if(bHasZ)
-		{
-			if(minZ < fg1Z)
-				fg1Z = minZ;
-		}
-		else
-		{
-			fg1Z = minZ;
-			bHasZ = true;
-		}
-	}
-	SINGLE fg2Z = 0;
-	bHasZ = false;
-	for (int i=0;i<fg2->face_cnt;i++)
-	{
-		U32 ref[3];
-		
-		ref[0] = sortMeshPtr->vertex_batch_list[fg2->face_vertex_chain[i*3]];
-		ref[1] = sortMeshPtr->vertex_batch_list[fg2->face_vertex_chain[i*3+1]];
-		ref[2] = sortMeshPtr->vertex_batch_list[fg2->face_vertex_chain[i*3+2]];
-		
-		SINGLE z0,z1,z2;
-		z0 = sortMeshPtr->object_vertex_list[ref[0]].z;
-		z1 = sortMeshPtr->object_vertex_list[ref[1]].z;
-		z2 = sortMeshPtr->object_vertex_list[ref[2]].z;
-		SINGLE minZ = __min(z0,z1);
-		minZ = __min(minZ,z2);
-		
-		if(bHasZ)
-		{
-			if(minZ < fg2Z)
-				fg2Z = minZ;
-		}
-		else
-		{
-			fg2Z = minZ;
-			bHasZ = true;
-		}
-	}
-	if(fg1Z < fg2Z)
-		return -1;
-	else if(fg1Z == fg2Z)
-		return 0;
-	return 1;
-}
-//--------------------------------------------------------------------------//
-//
-void SpaceEnvironment::sortMesh(Mesh *mesh)
-{
-	sortMeshPtr = mesh;
-	//this will sort the face groups based on the Z value of the faces
-	for (int fg_cnt=0;fg_cnt<mesh->face_group_cnt;fg_cnt++)
-	{
-		FaceGroup *fg = &mesh->face_groups[fg_cnt];
-		sortFG = fg;
-		qsort(fg->face_vertex_chain,fg->face_cnt,sizeof(int)*3,faceZComp);
-	}
-	qsort(mesh->face_groups,mesh->face_group_cnt,sizeof(FaceGroup),groupZComp);
-}
-//--------------------------------------------------------------------------//
-//
 void SpaceEnvironment::LoadBackground(char * filename,U32 systemID)
 {
 	if (CQRENDERFLAGS.bSoftwareRenderer)
@@ -591,8 +481,6 @@ void SpaceEnvironment::LoadBackground(char * filename,U32 systemID)
 			{
 				nebMesh[systemID] = REND->get_archetype_mesh(nebShapeArcheIndex[systemID]);
 				CQASSERT(nebMesh[systemID]);
-				if(nebMesh[systemID])
-					sortMesh(nebMesh[systemID]);
 				/*if (nebColor[systemID])
 					free(nebColor[systemID]);
 				nebColor[systemID] = (ColorRGB *)calloc(nebMesh[systemID]->object_vertex_cnt,sizeof(ColorRGB));

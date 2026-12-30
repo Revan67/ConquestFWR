@@ -590,10 +590,14 @@ void WormholeLauncher::DoCreateWormhole(U32 systemID)
 			RECT rect;
 			SECTOR->GetSystemRect(targetSystemID,&rect);
 			U32 width = rect.right-rect.left;
-			targetPos = Vector(((rand()%1000)/1000.0f)*width,((rand()%1000)/1000.0f)*width,0);
+			SINGLE destY = ((rand()%1000)/1000.0f)*width;
+			SINGLE destX = ((rand()%1000)/1000.0f)*width;
+			targetPos = Vector(destX,destY,0);
 			while(!(map->IsGridEmpty(targetPos,0,true)))
 			{
-				targetPos = Vector(((rand()%1000)/1000.0f)*width,((rand()%1000)/1000.0f)*width,0);
+				destY = ((rand()%1000)/1000.0f)*width;
+				destX = ((rand()%1000)/1000.0f)*width;
+				targetPos = Vector(destX,destY,0);
 			}
 			
 			ObjSet set;

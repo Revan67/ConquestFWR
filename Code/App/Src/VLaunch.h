@@ -72,6 +72,7 @@ struct _NO_VTABLE VLaunch : IBaseObject, ILauncher, VLAUNCH_SAVELOAD
 	//----------------------------------
 	PARCHETYPE pBoltType;
 	SINGLE REFIRE_PERIOD;
+	SINGLE SLOW_REFIRE_PERIOD;
 	U32 MAX_SALVO, MINI_REFIRE;
 	U32 SUPPLY_COST;		// per salvo
 	//

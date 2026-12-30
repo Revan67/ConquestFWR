@@ -2170,6 +2170,7 @@ GENRESULT FogOfWar::Notify (U32 message, void *param)
 		//	mapGrid = new BOOL[mapX*mapY];
 		MakeMapTextures(1);
 		break;
+	case CQE_END3DMODE:
 	case CQE_LEAVING_INGAMEMODE:
 		loadTextures(false);
 	//	delete [] mapGrid;

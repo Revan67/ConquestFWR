@@ -962,14 +962,10 @@ void MapGen::insertObject (char * name,Vector position,U32 playerID,U32 systemID
 
 	if(rtObject->objClass == OC_PLANETOID && part.isValid())
 	{
-		VOLPTR(IPlanet) planet = rtObject;
-		if(planet && (!(planet->IsMoon())))
-		{
-			system->planetNameCount++;
-			char buffer[32];
-			SECTOR->GetSystemNameChar(systemID, buffer, sizeof(buffer));
-			sprintf(part->partName,"%-.20s %-.10s",buffer,_localLoadString(IDS_BEGIN_PLANET_NAMES+system->planetNameCount));
-		}
+		system->planetNameCount++;
+		char buffer[32];
+		SECTOR->GetSystemNameChar(systemID, buffer, sizeof(buffer));
+		sprintf(part->partName,"%-.20s %-.10s",buffer,_localLoadString(IDS_BEGIN_PLANET_NAMES+system->planetNameCount));
 	}
 }
 //--------------------------------------------------------------------------//
@@ -2390,6 +2386,7 @@ void MapGen::PopulateSystem(GenStruct & map,GenSystem * system)
 		bool bSuccess = FindPosition(system,4,MAP_GEN_ENUM::NO_OVERLAP,posX,posY);
 		if(bSuccess)
 		{
+			FillPosition(system,posX,posY,4,MAP_GEN_ENUM::NO_OVERLAP);
 			if(system->numFlags < MAX_FLAGS)
 			{
 				system->flags[system->numFlags].xPos = posX+2;
@@ -2399,7 +2396,6 @@ void MapGen::PopulateSystem(GenStruct & map,GenSystem * system)
 			}
 			U32 planetID = GetRand(0,maxPlanetIndex-1,MAP_GEN_ENUM::LINEAR);
 			insertObject(system->theme->habitablePlanets[planetID],Vector((posX+2)*GRIDSIZE,(posY+2)*GRIDSIZE,0),0,system->systemID,system);
-			FillPosition(system,posX,posY,4,MAP_GEN_ENUM::NO_OVERLAP);
 		}
 	}
 
@@ -2419,6 +2415,7 @@ void MapGen::PopulateSystem(GenStruct & map,GenSystem * system)
 		bool bSuccess = FindPosition(system,4,MAP_GEN_ENUM::NO_OVERLAP,posX,posY);
 		if(bSuccess)
 		{
+			FillPosition(system,posX,posY,4,MAP_GEN_ENUM::NO_OVERLAP);
 			if(system->numFlags < MAX_FLAGS)
 			{
 				system->flags[system->numFlags].xPos = posX+2;
@@ -2428,7 +2425,6 @@ void MapGen::PopulateSystem(GenStruct & map,GenSystem * system)
 			}
 			U32 planetID = GetRand(0,maxPlanetIndex-1,MAP_GEN_ENUM::LINEAR);
 			insertObject(system->theme->metalPlanets[planetID],Vector((posX+2)*GRIDSIZE,(posY+2)*GRIDSIZE,0),0,system->systemID,system);
-			FillPosition(system,posX,posY,4,MAP_GEN_ENUM::NO_OVERLAP);
 		}
 	}
 
@@ -2448,6 +2444,7 @@ void MapGen::PopulateSystem(GenStruct & map,GenSystem * system)
 		bool bSuccess = FindPosition(system,4,MAP_GEN_ENUM::NO_OVERLAP,posX,posY);
 		if(bSuccess)
 		{
+			FillPosition(system,posX,posY,4,MAP_GEN_ENUM::NO_OVERLAP);
 			if(system->numFlags < MAX_FLAGS)
 			{
 				system->flags[system->numFlags].xPos = posX+2;
@@ -2457,7 +2454,6 @@ void MapGen::PopulateSystem(GenStruct & map,GenSystem * system)
 			}
 			U32 planetID = GetRand(0,maxPlanetIndex-1,MAP_GEN_ENUM::LINEAR);
 			insertObject(system->theme->gasPlanets[planetID],Vector((posX+2)*GRIDSIZE,(posY+2)*GRIDSIZE,0),0,system->systemID,system);
-			FillPosition(system,posX,posY,4,MAP_GEN_ENUM::NO_OVERLAP);
 		}
 	}
 	
@@ -2477,6 +2473,7 @@ void MapGen::PopulateSystem(GenStruct & map,GenSystem * system)
 		bool bSuccess = FindPosition(system,4,MAP_GEN_ENUM::NO_OVERLAP,posX,posY);
 		if(bSuccess)
 		{
+			FillPosition(system,posX,posY,4,MAP_GEN_ENUM::NO_OVERLAP);
 			if(system->numFlags < MAX_FLAGS)
 			{
 				system->flags[system->numFlags].xPos = posX+2;
@@ -2486,7 +2483,6 @@ void MapGen::PopulateSystem(GenStruct & map,GenSystem * system)
 			}
 			U32 planetID = GetRand(0,maxPlanetIndex-1,MAP_GEN_ENUM::LINEAR);
 			insertObject(system->theme->otherPlanets[planetID],Vector((posX+2)*GRIDSIZE,(posY+2)*GRIDSIZE,0),0,system->systemID,system);
-			FillPosition(system,posX,posY,4,MAP_GEN_ENUM::NO_OVERLAP);
 		}
 	}
 

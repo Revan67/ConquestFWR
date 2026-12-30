@@ -336,6 +336,13 @@ GENRESULT HintResource::Notify (U32 message, void *param)
 	case CQE_START3DMODE:
 		reloadFonts(true);
 		break;
+	case CQE_ENTERING_INGAMEMODE:
+		if (hFont)
+		{
+			reloadFonts(false);
+			reloadFonts(true);
+		}
+		break;
 	case CQE_END3DMODE:
 		reloadFonts(false);
 		break;

@@ -57,8 +57,8 @@ enum OBJCLASS
 #define CF_TRANSPARENT   0x001001B6
 #define CF_NAVHAZARD	 0x00410033			// navagation hazard, must avoid collision, things that show up on the terain map
 #define CF_TARGETABLE    0x00002401
-#define CF_SELECT1PASS   0x0d031601			// for selection, test on first pass
-#define CF_SELECT2PASS	 0x00000032			// for selection, test other objects first
+#define CF_SELECT1PASS   0x0d031603			// for selection, test on first pass
+#define CF_SELECT2PASS	 0x00000030			// for selection, test other objects first
 #define CF_SELECTABLE	 0x0d001401			// things that can have a selected state
 #define CF_MISSION		 0x0d322613			// things that are mission objects
 #define CF_BLOCKS_LOS	 0x00110022			// antimatter cloud + planets + black hole block line-of-sight

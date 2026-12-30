@@ -3132,7 +3132,7 @@ SUPERBASE_PACKET * OpAgent::findQueuedDockCommand (U32 dwMissionID)
 //
 void OpAgent::filterCommandsForAdmiral (SUPERBASE_PACKET * packet)
 {
-	if (packet->type != PT_USRBUILD && packet->type != PT_FORMATIONATTACK && packet->type != PT_USRFORMATIONMOVE && packet->type != PT_USRUNDOCKFLAGSHIP && packet->type != PT_FLEETDEF && packet->type != PT_ADMIRALTACTICCHANGE&& packet->type != PT_ADMIRALFORMATIONCHANGE)
+	if (packet->type != PT_FORMATIONATTACK && packet->type != PT_USRFORMATIONMOVE && packet->type != PT_USRUNDOCKFLAGSHIP && packet->type != PT_FLEETDEF && packet->type != PT_ADMIRALTACTICCHANGE&& packet->type != PT_ADMIRALFORMATIONCHANGE)
 	{
 		ObjSet & set = packet->getSet();
 		U32 i = set.numObjects;
@@ -6924,7 +6924,7 @@ void SUPERBASE_PACKET::doJump (void)
 
 			OBJPTR<IJumpGate> gate;
 			jumpgate->QueryInterface(IJumpGateID,gate);
-			if(!(gate->PlayerCanJump(MGlobals::GetPlayerFromPartID(set.objectIDs[0]))|| setIgnoreJump(set) ))
+			if(!gate->PlayerCanJump(MGlobals::GetPlayerFromPartID(set.objectIDs[0])))
 			{
 				SUPERBASE_PACKET * node = pNext;
 

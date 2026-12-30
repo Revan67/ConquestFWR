@@ -448,45 +448,50 @@ void Explosion::PhysicalUpdate(SINGLE dt)
 void Explosion::RationalSpeed(INSTANCE_INDEX id)
 {
 	Vector vel = ENGINE->get_velocity(id);
-	float speed = vel.magnitude();
+
+	// 00461A37 compares before rounding, then scales all axes by the same ratio.
+	static const double limit = 2000.0;
+	unsigned short status;
+	SINGLE speed;
+	__asm
+	{
+		fld vel.y
+		fmul vel.y
+		fld vel.z
+		fmul vel.z
+		faddp st(1), st
+		fld vel.x
+		fmul vel.x
+		faddp st(1), st
+		fsqrt
+		fst speed
+		fcom limit
+		fnstsw ax
+		mov status, ax
+		test ah, 41h
+		jne doneScaling
+		fdivr limit
+		fld st(0)
+		fmul vel.x
+		fstp vel.x
+		fld vel.y
+		fmul st(0), st(1)
+		fstp vel.y
+		fld vel.z
+		fmul st(0), st(1)
+		fstp vel.z
+	doneScaling:
+		fstp st(0)
+	}
 
 	if (speed > 1e6)
-		CQTRACE31("Silly speed : %f",speed); //which severity level is which?
-	
-	//for now, not moving is ok
-	/*if (speed == 0)
-	{
-		vel.set(rand(),rand(),rand());
-		vel.normalize();
-		vel *= 250;
-		speed = 250;
-		ENGINE->set_velocity(id, vel);
-	}
+		CQTRACE31("Silly speed : %f",speed);
 
-	if (speed < 250)
+	if ((status & 0x4100) == 0)
 	{
-		vel *= 250.0 / speed;
 		ENGINE->set_velocity(id, vel);
-	}*/
-
-//	CQASSERT(speed < 2500);
-	
-	if (speed > 2000)
-	{
-		vel *= 2000.0 / speed;
-		ENGINE->set_velocity(id, vel);
-	}
-
-	// The original limiter was commented out and was incorrectly nested under
-	// the linear-speed check.  Keep debris rotation finite independently of its
-	// travel speed; this also avoids unstable quaternion integration at extreme
-	// angular velocities.
-	Vector ang = ENGINE->get_angular_velocity(id);
-	SINGLE angSpeed = ang.magnitude();
-	if (angSpeed > 10.0f)
-	{
-		ang *= 10.0f / angSpeed;
-		ENGINE->set_angular_velocity(id, ang);
+		// Retail reads angular velocity only here and leaves it unchanged.
+		ENGINE->get_angular_velocity(id);
 	}
 }
 
@@ -622,7 +627,11 @@ void Explosion::doExplode (void)
 
 
 								Vector impulse;
-								impulse.set(rand(),rand(),rand());
+								// Retail 0046217D consumes the Z component first.
+								const int impulseZ = rand();
+								const int impulseY = rand();
+								const int impulseX = rand();
+								impulse.set(impulseX, impulseY, impulseZ);
 								impulse.normalize();
 								
 								SINGLE massFactor = 100+(1000-mass);
@@ -1407,7 +1416,11 @@ BOOL32 Explosion::InitExplosion (IBaseObject * _owner,U32 _playerID,U16 _sensorR
 //	lst_pitch = massFactor*UPDATEFACTOR*(PI/40.0-(PI/20.0)*((SINGLE)rand()/RAND_MAX));
 //	lst_list = massFactor*UPDATEFACTOR*(12-24.0*((SINGLE)rand()/RAND_MAX));
 	Vector ang_vel;
-	ang_vel.set(rand()%400-200,rand()%400-200,rand()%400-200);
+	// Retail 00463F80 draws Z, Y, then X.
+	const int spinZ = rand()%400-200;
+	const int spinY = rand()%400-200;
+	const int spinX = rand()%400-200;
+	ang_vel.set(spinX, spinY, spinZ);
 	SINGLE mag = ang_vel.magnitude();
 	if (mag)
 		ang_vel *= massFactor*0.1/mag;

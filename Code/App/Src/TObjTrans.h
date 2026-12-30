@@ -39,6 +39,13 @@
 
 #include <IMeshManager.h>
 
+template <class InitStruct>
+inline SCRIPT_SET_ARCH GetObjectScriptSet (const InitStruct & data)
+{
+	// Borrow the mesh's script set without transferring ownership to the init record.
+	return data.meshArch ? data.meshArch->GetAnimArchtype() : data.animArchetype;
+}
+
 #define ObjectTransform _CoT
 //--------------------------------------------------------------------------//
 //--------------------------------------------------------------------------//

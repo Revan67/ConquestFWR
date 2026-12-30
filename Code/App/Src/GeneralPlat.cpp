@@ -195,7 +195,7 @@ void GeneralPlat::ParkYourself (const TRANSFORM & _transform, U32 planetID, U32 
 	
 	buildPlanetID = planetID;
 	buildSlot = slotID;
-	if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS || mObjClass == M_LOCUS)
+	if(mObjClass == M_JUMPPLAT || mObjClass == M_HQ || mObjClass == M_COCOON || mObjClass == M_ACROPOLIS)
 	{
 		SECTOR->ComputeSupplyForAllPlayers();
 	}

@@ -345,8 +345,8 @@ IBaseObject * HarvestShip::findNearRefinery (void)
 			MPart part(obj);
 			if(((part->mObjClass == M_REFINERY) || (part->mObjClass == M_COLLECTOR) ||
 				(part->mObjClass == M_HEAVYREFINERY) || (part->mObjClass == M_SUPERHEAVYREFINERY)||
-				(part->mObjClass == M_OXIDATOR)|| (part->mObjClass == M_GREATER_COLLECTOR) ||
-				(part->mObjClass == M_COALESCER)) && (part->bReady) && (obj->GetSystemID() <= MAX_SYSTEMS) &&
+				(part->mObjClass == M_OXIDATOR)|| (part->mObjClass == M_GREATER_COLLECTOR)) &&
+				(part->bReady) && (obj->GetSystemID() <= MAX_SYSTEMS) &&
 				(obj->GetSystemID()))
 			{
 				if(closest)
@@ -587,7 +587,7 @@ void HarvestShip::DrawHighlighted()
 			TBARLENGTH = 20 + (((hullMax - 100)*80) / (1000-100));
 		}
 	}
-	TBARLENGTH = IDEAL2REALX(TBARLENGTH);
+	TBARLENGTH = CQFLAGS.b3DEnabled ? TBARLENGTH * (S32)SCREENRESX / 640 : TBARLENGTH;
 
 	// want the bar length to match up with a little rectangle square
 	if (TBARLENGTH%5)
@@ -851,7 +851,11 @@ void HarvestShip::renderNuggeting (void)
 			v0 = v1 = v4 = obj->GetPosition();
 			v0 += (20+80*(1-deltaTime))*dir2;
 			v1 -= (20+80*(1-deltaTime))*dir2;
-			v2 = v3 = v5 = transform*beamPointInfo.point;
+			Transform modelAxisCorrection;
+			modelAxisCorrection.set_identity();
+			modelAxisCorrection.rotate_about_i(90*MUL_DEG_TO_RAD);
+			modelAxisCorrection.rotate_about_j(180*MUL_DEG_TO_RAD);
+			v2 = v3 = v5 = transform*(modelAxisCorrection*beamPointInfo.point);
 			v2 -= 20*dir2;
 			v3 += 20*dir2;
 
@@ -923,6 +927,11 @@ void HarvestShip::renderHarvestShip (void)
 //			renderNuggeting();
 		if(hArch->gasTankArch != -1 && hArch->metalTankArch != -1)
 		{
+			Transform modelAxisCorrection;
+			modelAxisCorrection.set_identity();
+			modelAxisCorrection.rotate_about_i(90*MUL_DEG_TO_RAD);
+			modelAxisCorrection.rotate_about_j(180*MUL_DEG_TO_RAD);
+
 			S32 totalSup = gas+metal;
 			if(totalSup)
 			{
@@ -939,7 +948,7 @@ void HarvestShip::renderHarvestShip (void)
 						TRANSFORM trans;
 						trans.set_orientation(tankPoint[tank].orientation);
 						trans.translation = tankPoint[tank].point;
-						trans = transform*trans;
+					trans = transform*modelAxisCorrection*trans;
 						BATCH->set_state(RPR_BATCH,TRUE);
 						BATCH->set_render_state(D3DRS_ZWRITEENABLE,TRUE);
 						BATCH->set_render_state(D3DRS_ZENABLE,TRUE);
@@ -955,7 +964,7 @@ void HarvestShip::renderHarvestShip (void)
 						TRANSFORM trans;
 						trans.set_orientation(tankPoint[tank].orientation);
 						trans.translation = tankPoint[tank].point;
-						trans = transform*trans;
+					trans = transform*modelAxisCorrection*trans;
 						BATCH->set_state(RPR_BATCH,TRUE);
 						BATCH->set_render_state(D3DRS_ZWRITEENABLE,TRUE);
 						BATCH->set_render_state(D3DRS_ZENABLE,TRUE);
@@ -971,7 +980,7 @@ void HarvestShip::renderHarvestShip (void)
 						TRANSFORM trans;
 						trans.set_orientation(tankPoint[tank].orientation);
 						trans.translation = tankPoint[tank].point;
-						trans = transform*trans;
+					trans = transform*modelAxisCorrection*trans;
 						BATCH->set_state(RPR_BATCH,TRUE);
 						BATCH->set_render_state(D3DRS_ZWRITEENABLE,TRUE);
 						BATCH->set_render_state(D3DRS_ZENABLE,TRUE);
@@ -986,7 +995,7 @@ void HarvestShip::renderHarvestShip (void)
 						TRANSFORM trans;
 						trans.set_orientation(tankPoint[tank].orientation);
 						trans.translation = tankPoint[tank].point;
-						trans = transform*trans;
+					trans = transform*modelAxisCorrection*trans;
 						BATCH->set_state(RPR_BATCH,TRUE);
 						BATCH->set_render_state(D3DRS_ZWRITEENABLE,TRUE);
 						BATCH->set_render_state(D3DRS_ZENABLE,TRUE);
@@ -1056,8 +1065,7 @@ void HarvestShip::BeginHarvest(IBaseObject * victim, U32 agentID, bool autoSelec
 		}
 		else if((victim->objClass == OC_PLATFORM) && ((MPart(victim)->mObjClass == M_REFINERY) || (MPart(victim)->mObjClass == M_COLLECTOR)||
 				(MPart(victim)->mObjClass == M_HEAVYREFINERY) || (MPart(victim)->mObjClass == M_SUPERHEAVYREFINERY) ||
-				(MPart(victim)->mObjClass == M_GREATER_COLLECTOR)|| (MPart(victim)->mObjClass == M_OXIDATOR) ||
-				(MPart(victim)->mObjClass == M_COALESCER)))
+				(MPart(victim)->mObjClass == M_GREATER_COLLECTOR)|| (MPart(victim)->mObjClass == M_OXIDATOR)))
 		{
 			bDockingWithGas = false;
 			victim->QueryInterface(IBaseObjectID, pTargetObject, playerID);
@@ -1618,7 +1626,7 @@ void HarvestShip::OnMasterChange (bool bIsMaster)
 							THEMATRIX->AddObjectToOperation(workingID,dwMissionID);
 							buffer.command = HAR_C_NUGGET_ASSIST_BEGIN;
 							NET_METRIC(sizeof(buffer));
-							THEMATRIX->SendOperationData(workingID,dwMissionID,&buffer,sizeof(&buffer));
+							THEMATRIX->SendOperationData(workingID,dwMissionID,&buffer,sizeof(buffer));
 							nugget->IncHarvestCount();
 							mode = HAR_NUGGETING;
 							Vector vect = transform.translation;
@@ -2758,7 +2766,7 @@ BOOL32 HarvestShip::updateHarvest ()
 					pTargetObject->QueryInterface(IPlatformID,plat);
 
 					mode = HAR_DOCKING_REFINERY;
-				}	
+				}
 			}
 		}
 		else

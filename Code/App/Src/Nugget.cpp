@@ -338,6 +338,8 @@ void AnimNugget::PhysicalUpdate (SINGLE dt)
 //
 void AnimNugget::Render (void)
 {
+	if (bVisible)
+	{
 		SINGLE dt = OBJLIST->GetRealRenderTime();
 		NUGGET_INIT * nugInit = (NUGGET_INIT *)ARCHLIST->GetArchetypeHandle(pArchetype);
 
@@ -464,8 +466,6 @@ void AnimNugget::Render (void)
 		v2 = trans*v2;
 		v3 = trans*v3;
 
-	if (bVisible)
-	{
 		PB.Begin (PB_QUADS);
 		PB.Color4ub (red, green, blue, alpha);
 		
@@ -530,7 +530,7 @@ void AnimNugget::DrawHighlighted (void)
 				TBARLENGTH = 30 + (((supplyPointsMax - 500)*50) / 1000);
 			}
 		}
-		TBARLENGTH = IDEAL2REALX(TBARLENGTH);
+		TBARLENGTH = CQFLAGS.b3DEnabled ? TBARLENGTH * (S32)SCREENRESX / 640 : TBARLENGTH;
 		//
 		// draw the blue (supplies) bar RGB(50,50,200)
 		//
@@ -1104,21 +1104,9 @@ void NuggetManager::Render()
 	if(systemIndex < MAX_SYSTEMS)
 	{
 		AnimNugget * nugget = nuggetLists[systemIndex];
-		
-		bool bDoubleRenderKludge = 1;
 		while(nugget)
 		{
-			if (nugget->bVisible)
-			{
-				if (bDoubleRenderKludge)
-				{
-					nugget->bVisible = false;
-					nugget->Render();
-					nugget->bVisible = true;
-					bDoubleRenderKludge = 0;
-				}
-				nugget->Render();
-			}
+			nugget->Render();
 			nugget = nugget->nextNugget;
 		}
 	}

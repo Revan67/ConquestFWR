@@ -124,6 +124,7 @@ struct _NO_VTABLE Turret : IBaseObject, ILauncher, BASE_TURRET_SAVELOAD
 	SINGLE MAX_ANG_DEFLECTION;
 	};
 	SINGLE REFIRE_PERIOD;
+	SINGLE SLOW_REFIRE_PERIOD;
 	U32 supplyCost;
 	SINGLE weaponVelocity;
 	//----------------------------------
@@ -348,9 +349,16 @@ void Turret::init (TurretArchetype * _hArchetype)
 	}
 
 	REFIRE_PERIOD = data->refirePeriod;
+	SLOW_REFIRE_PERIOD = data->slowRefirePeriod;
 	CQASSERT(REFIRE_PERIOD!=0);
 	supplyCost = data->supplyCost;
-	refireDelay = max((float(rand()) / RAND_MAX) * REFIRE_PERIOD,-data->warmUpBlast.triggerTime);
+	const float minimumDelay = -data->warmUpBlast.triggerTime;
+	const double inverseRandMax = 1.0f / RAND_MAX;
+	const double initialDelay = rand() * inverseRandMax * REFIRE_PERIOD;
+	// Retail samples again when the first draw exceeds the minimum.
+	refireDelay = initialDelay > minimumDelay
+		? float(rand() * inverseRandMax * REFIRE_PERIOD)
+		: minimumDelay;
 	CQASSERT(REFIRE_PERIOD >= -data->warmUpBlast.triggerTime && "Warmup anim trigger time is longer than refire");
 
 	flashedFor = 0;
@@ -450,7 +458,7 @@ BOOL32 Turret::Update (void)
 						// need start-up animation first
 					}
 					else
-					if ((bUseSlowRefire = !owner->UseSupplies(supplyCost))==true)
+					if ((bUseSlowRefire = !owner->UseSupplies(supplyCost)) && SLOW_REFIRE_PERIOD == 0)
 					{
 						// do not shoot when out of supplies
 						bUseSlowRefire = false;
@@ -499,32 +507,25 @@ BOOL32 Turret::Update (void)
 						//do the visual
 						if(bVisible || target.Ptr()->bVisible)
 						{
-							if(OBJLIST->CreateProjectile())
+							obj = ARCHLIST->CreateInstance(hArchetype->pBoltType);
+							if (obj)
 							{
-								obj = ARCHLIST->CreateInstance(hArchetype->pBoltType);
-								if (obj)
+								OBJLIST->AddObject(obj);
+								if ((bolt = obj) != 0)
 								{
-									OBJLIST->AddObject(obj);
-									if ((bolt = obj) != 0)
+									Vector temp = targetPos;
+									if (bRangeError && target)
 									{
-										Vector temp = targetPos;
-										if (bRangeError && target)
-										{
-											rangeFinder.calcRangeError(this, target, owner.Ptr());
-											temp = rangeFinder.calculateErrorPosition(targetPos);
-										}
-										bolt->InitWeapon(owner.Ptr(), hardpointTransform, target, 0, &temp);
-										flashedFor = hArchetype->muzzleFlashTime;
+										rangeFinder.calcRangeError(this, target, owner.Ptr());
+										temp = rangeFinder.calculateErrorPosition(targetPos);
+									}
+									bolt->InitWeapon(owner.Ptr(), hardpointTransform, target, 0, &temp);
+									flashedFor = hArchetype->muzzleFlashTime;
 		//								if(muzzleAnim)
 		//									muzzleAnim->Restart();
-									}
-									if (animIndex != -1)
-										ANIM->script_start(animIndex, Animation::FORWARD, Animation::BEGIN);
 								}
-								else
-								{
-									OBJLIST->ReleaseProjectile();//need to dec the ref count
-								}
+								if (animIndex != -1)
+									ANIM->script_start(animIndex, Animation::FORWARD, Animation::BEGIN);
 							}
 						}
 					}
@@ -533,7 +534,7 @@ BOOL32 Turret::Update (void)
 				else  // did not fire
 					bStartedFiring = false;
 			}
-			refireDelay += REFIRE_PERIOD;
+			refireDelay += bUseSlowRefire ? SLOW_REFIRE_PERIOD : REFIRE_PERIOD;
 		}
 		else
 		{
@@ -542,23 +543,16 @@ BOOL32 Turret::Update (void)
 				refireDelay = max(refireDelay,-hArchetype->data->warmUpBlast.triggerTime);
 
 				//do the visual
-				if(bVisible || target.Ptr()->bVisible)
+				IBaseObject * obj;
+				obj = ARCHLIST->CreateInstance(hArchetype->pWarmUpType);
+				if (obj)
 				{
-					IBaseObject * obj;
-					obj = ARCHLIST->CreateInstance(hArchetype->pWarmUpType);
-					if (obj)
-					{
-						obj->QueryInterface(IBlastID,warmUpBlast,NONSYSVOLATILEPTR);
-						CQASSERT(warmUpBlast && "Not a blast!!");
-						TRANSFORM ownerTrans = owner.Ptr()->GetTransform();
-						getSighting(hardpointTransform);
-						TRANSFORM trans = (ownerTrans.get_inverse())*hardpointTransform;
-						warmUpBlast->InitBlast(trans,owner.Ptr()->GetSystemID(),owner.Ptr());
-					}
-					else
-					{
-						OBJLIST->ReleaseProjectile();//need to dec the ref count
-					}
+					obj->QueryInterface(IBlastID,warmUpBlast,NONSYSVOLATILEPTR);
+					CQASSERT(warmUpBlast && "Not a blast!!");
+					TRANSFORM ownerTrans = owner.Ptr()->GetTransform();
+					getSighting(hardpointTransform);
+					TRANSFORM trans = (ownerTrans.get_inverse())*hardpointTransform;
+					warmUpBlast->InitBlast(trans,owner.Ptr()->GetSystemID(),owner.Ptr());
 				}
 			}
 			refireDelay -= ELAPSED_TIME;

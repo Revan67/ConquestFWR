@@ -591,7 +591,36 @@ U32 Tractor::GetSyncData (void * buffer)
 		return 0;
 	}
 
-	if (((owner.Ptr()->GetPosition() - targetObject->GetPosition()).magnitude_squared() < RANGE*RANGE) && targetID && 
+	// Retail 0056F843 keeps the position deltas on the x87 stack and sums Z, Y, X.
+	const Vector targetPos = targetObject->GetPosition();
+	const Vector ownerPos = owner.Ptr()->GetPosition();
+	unsigned short rangeStatus;
+	__asm
+	{
+		fld ownerPos.x
+		fsub targetPos.x
+		fld ownerPos.y
+		fsub targetPos.y
+		fld ownerPos.z
+		fsub targetPos.z
+		fld st(0)
+		fmul st(0), st(1)
+		fld st(2)
+		fmul st(0), st(3)
+		faddp st(1), st(0)
+		fld st(3)
+		fmul st(0), st(4)
+		faddp st(1), st(0)
+		fld RANGE
+		fmul RANGE
+		fcompp
+		fnstsw rangeStatus
+		fstp st(0)
+		fstp st(0)
+		fstp st(0)
+	}
+
+	if ((rangeStatus & 0x4100) == 0 && targetID &&
 		refireDelay <= 0 && (owner.Ptr()->effectFlags.canShoot()) && (!owner.Ptr()->fieldFlags.suppliesLocked()))
 	{
 		if (owner->UseSupplies(data->supplyCost,true))

@@ -240,7 +240,7 @@ void PlayerBomb::DrawHighlighted (void)
 				TBARLENGTH = 30 + (((suppliesMax - 500)*50) / 1000);
 			}
 		}
-		TBARLENGTH = IDEAL2REALX(TBARLENGTH);
+		TBARLENGTH = CQFLAGS.b3DEnabled ? TBARLENGTH * (S32)SCREENRESX / 640 : TBARLENGTH;
 #endif
 		//
 		// draw the blue (supplies) bar RGB(50,50,200)
